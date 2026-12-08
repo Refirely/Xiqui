@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "PassportJournal": {
+      "title": "PassportJournal",
+      "description": "Stores Francisca 'Xiqui' Rito's 25th birthday reflection quiz answers, unlocked India VIP stamp state, dream destinations, and 26th birthday wish.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated user UID owning this passport journal record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "indiaUnlocked": {
+          "type": "boolean",
+          "description": "Whether the mandatory India VIP visa stamp has been unlocked."
+        },
+        "dreamDestinations": {
+          "type": "array",
+          "description": "Up to 3 selected dream destinations after unlocking India."
+        },
+        "birthday26Country": {
+          "type": "string",
+          "description": "Selected destination where Xiqui wants to wake up on December 10, 2027.",
+          "maxLength": 100
+        },
+        "birthday26Note": {
+          "type": "string",
+          "description": "Personal note for Xiqui's 26th birthday wish.",
+          "maxLength": 1000
+        },
+        "q1Country": { "type": "string", "maxLength": 60 },
+        "q1Note": { "type": "string", "maxLength": 1000 },
+        "q2Country": { "type": "string", "maxLength": 60 },
+        "q2Note": { "type": "string", "maxLength": 1000 },
+        "q3Country": { "type": "string", "maxLength": 60 },
+        "q3Note": { "type": "string", "maxLength": 1000 },
+        "q4Country": { "type": "string", "maxLength": 60 },
+        "q4Note": { "type": "string", "maxLength": 1000 },
+        "q5Note": { "type": "string", "maxLength": 1000 },
+        "q6Country": { "type": "string", "maxLength": 60 },
+        "q6Note": { "type": "string", "maxLength": 1000 },
+        "q7Note": { "type": "string", "maxLength": 1000 },
+        "q8Country": { "type": "string", "maxLength": 60 },
+        "q8Note": { "type": "string", "maxLength": 1000 },
+        "q9Country": { "type": "string", "maxLength": 60 },
+        "q9Note": { "type": "string", "maxLength": 1000 },
+        "q10Note": { "type": "string", "maxLength": 1000 },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the journal was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the journal was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "indiaUnlocked",
+        "dreamDestinations",
+        "birthday26Country",
+        "birthday26Note",
+        "q1Country",
+        "q1Note",
+        "q2Country",
+        "q2Note",
+        "q3Country",
+        "q3Note",
+        "q4Country",
+        "q4Note",
+        "q5Note",
+        "q6Country",
+        "q6Note",
+        "q7Note",
+        "q8Country",
+        "q8Note",
+        "q9Country",
+        "q9Note",
+        "q10Note",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/passportJournals/{userId}": {
+      "schema": { "$ref": "#/entities/PassportJournal" },
+      "description": "Stores each authenticated user's Digital Diplomatic Passport reflection responses and unlocked stamps."
+    }
+  }
+}

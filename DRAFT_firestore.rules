@@ -1,0 +1,167 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 & Phase 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidDreamDestinations(listVal) {
+      return listVal is list
+        && listVal.size() <= 3
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() >= 1 && listVal[0].size() <= 80));
+    }
+
+    function isValidPassportJournal(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'indiaUnlocked',
+          'dreamDestinations',
+          'birthday26Country',
+          'birthday26Note',
+          'q1Country',
+          'q1Note',
+          'q2Country',
+          'q2Note',
+          'q3Country',
+          'q3Note',
+          'q4Country',
+          'q4Note',
+          'q5Note',
+          'q6Country',
+          'q6Note',
+          'q7Note',
+          'q8Country',
+          'q8Note',
+          'q9Country',
+          'q9Note',
+          'q10Note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'indiaUnlocked',
+          'dreamDestinations',
+          'birthday26Country',
+          'birthday26Note',
+          'q1Country',
+          'q1Note',
+          'q2Country',
+          'q2Note',
+          'q3Country',
+          'q3Note',
+          'q4Country',
+          'q4Note',
+          'q5Note',
+          'q6Country',
+          'q6Note',
+          'q7Note',
+          'q8Country',
+          'q8Note',
+          'q9Country',
+          'q9Note',
+          'q10Note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.indiaUnlocked is bool
+        && isValidDreamDestinations(data.dreamDestinations)
+        && data.birthday26Country is string && data.birthday26Country.size() <= 100
+        && data.birthday26Note is string && data.birthday26Note.size() <= 1000
+        && data.q1Country is string && data.q1Country.size() <= 60
+        && data.q1Note is string && data.q1Note.size() <= 1000
+        && data.q2Country is string && data.q2Country.size() <= 60
+        && data.q2Note is string && data.q2Note.size() <= 1000
+        && data.q3Country is string && data.q3Country.size() <= 60
+        && data.q3Note is string && data.q3Note.size() <= 1000
+        && data.q4Country is string && data.q4Country.size() <= 60
+        && data.q4Note is string && data.q4Note.size() <= 1000
+        && data.q5Note is string && data.q5Note.size() <= 1000
+        && data.q6Country is string && data.q6Country.size() <= 60
+        && data.q6Note is string && data.q6Note.size() <= 1000
+        && data.q7Note is string && data.q7Note.size() <= 1000
+        && data.q8Country is string && data.q8Country.size() <= 60
+        && data.q8Note is string && data.q8Note.size() <= 1000
+        && data.q9Country is string && data.q9Country.size() <= 60
+        && data.q9Note is string && data.q9Note.size() <= 1000
+        && data.q10Note is string && data.q10Note.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /passportJournals/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPassportJournal(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidPassportJournal(incoming())
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'indiaUnlocked',
+          'dreamDestinations',
+          'birthday26Country',
+          'birthday26Note',
+          'q1Country',
+          'q1Note',
+          'q2Country',
+          'q2Note',
+          'q3Country',
+          'q3Note',
+          'q4Country',
+          'q4Note',
+          'q5Note',
+          'q6Country',
+          'q6Note',
+          'q7Note',
+          'q8Country',
+          'q8Note',
+          'q9Country',
+          'q9Note',
+          'q10Note',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

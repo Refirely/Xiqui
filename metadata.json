@@ -1,0 +1,6 @@
+{
+  "name": "Xiqui's 25th Birthday Luxury Travel Passport",
+  "description": "Bespoke 25th Birthday Digital Travel Passport & Scratch-Off Journal gifted by Ganesh to Francisca 'Xiqui' Rito.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
