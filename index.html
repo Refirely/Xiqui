@@ -19,5 +19,23 @@
   <body class="bg-[#FAF8F5] text-[#231F20] antialiased selection:bg-[#C5A059]/20 selection:text-[#231F20]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Automatic fallback when deployed via GitHub Pages "Static HTML" (without a build step)
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          if (!window.__XIQUI_APP_MOUNTED__) {
+            var css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = '/dist/assets/index.css';
+            document.head.appendChild(css);
+
+            var script = document.createElement('script');
+            script.type = 'module';
+            script.src = '/dist/assets/app.js';
+            document.body.appendChild(script);
+          }
+        }, 120);
+      });
+    </script>
   </body>
 </html>
