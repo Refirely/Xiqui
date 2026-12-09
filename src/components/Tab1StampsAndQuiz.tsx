@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   VISITED_COUNTRIES,
@@ -57,6 +57,8 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
   const [pickerSearch, setPickerSearch] = useState('');
   const [mandatoryWarning, setMandatoryWarning] = useState<string | null>(null);
   const [warningCounter, setWarningCounter] = useState(0);
+  const spotlightRef = useRef<HTMLDivElement | null>(null);
+  const questionTopRef = useRef<HTMLDivElement | null>(null);
 
   const filteredCountries = useMemo(() => {
     return VISITED_COUNTRIES.filter((c) => {
@@ -132,6 +134,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
       setMandatoryWarning(
         `🐱 Meow! Don't forget to tap one of your 54 country flags above for Question #${currentQuestion.id} AND write a quick note for Ganesh!`
       );
+      questionTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       return false;
     }
 
@@ -143,6 +146,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
         ];
       setWarningCounter((c) => c + 1);
       setMandatoryWarning(msg);
+      questionTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       return false;
     }
 
@@ -155,6 +159,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
     playCuteCatMeow(1.02);
     if (activeQuestionIdx < REFLECTION_QUESTIONS.length - 1) {
       setActiveQuestionIdx((i) => i + 1);
+      questionTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } else {
       confetti({
         particleCount: 55,
@@ -263,9 +268,10 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
 
           {hasScratchedFirstCountry && (
             <motion.div
+              ref={spotlightRef}
               initial={{ opacity: 0, x: 14 }}
               animate={{ opacity: 1, x: 0 }}
-              className="lg:col-span-4 bg-white border border-[#C5A059]/45 rounded-2xl p-6 shadow-xs"
+              className="lg:col-span-4 bg-white border border-[#C5A059]/45 rounded-2xl p-5 sm:p-6 shadow-xs scroll-mt-20"
             >
               <div className="flex items-center justify-between border-b border-[#EAE5DC] pb-4 mb-4">
                 <div className="flex items-center gap-3">
@@ -329,7 +335,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
               transition={{ duration: 0.35 }}
               className="space-y-8"
             >
-              <div className="bg-white border border-[#EAE5DC] rounded-2xl p-5 sm:p-6">
+              <div className="bg-white border border-[#EAE5DC] rounded-2xl p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
                   <div>
                     <h3 className="font-serif-luxury text-2xl font-semibold text-[#231F20]">
@@ -340,8 +346,8 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center bg-[#FAF8F5] p-1 rounded-xl border border-[#EAE5DC]">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="grid grid-cols-3 sm:flex items-center bg-[#FAF8F5] p-1 rounded-xl border border-[#EAE5DC]">
                       {(
                         [
                           { id: 'ALL', label: 'All 54' },
@@ -356,7 +362,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                           key={tab.id}
                           type="button"
                           onClick={() => setRegionFilter(tab.id)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[34px] cursor-pointer ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[38px] cursor-pointer ${
                             regionFilter === tab.id
                               ? 'bg-[#231F20] text-[#FAF8F5]'
                               : 'text-[#6E6764] hover:text-[#231F20]'
@@ -367,14 +373,14 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                       ))}
                     </div>
 
-                    <div className="relative">
+                    <div className="relative w-full sm:w-auto">
                       <Search className="w-3.5 h-3.5 text-[#6E6764] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Find a stamp..."
-                        className="pl-8 pr-3 py-1.5 text-xs bg-[#FAF8F5] border border-[#EAE5DC] rounded-xl text-[#231F20] placeholder:text-[#6E6764] focus:outline-none focus:border-[#C5A059] min-h-[36px]"
+                        className="w-full sm:w-auto pl-8 pr-3 py-2 text-xs bg-[#FAF8F5] border border-[#EAE5DC] rounded-xl text-[#231F20] placeholder:text-[#6E6764] focus:outline-none focus:border-[#C5A059] min-h-[40px]"
                       />
                     </div>
                   </div>
@@ -387,7 +393,15 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                       <button
                         key={country.code}
                         type="button"
-                        onClick={() => setSelectedCountry(country)}
+                        onClick={() => {
+                          setSelectedCountry(country);
+                          if (window.innerWidth < 1024) {
+                            spotlightRef.current?.scrollIntoView({
+                              behavior: 'smooth',
+                              block: 'nearest',
+                            });
+                          }
+                        }}
                         className={`text-left px-3 py-2.5 rounded-xl border transition-all flex items-center gap-2.5 min-h-[48px] cursor-pointer ${
                           active
                             ? 'bg-[#FAF3E3] border-[#C5A059] shadow-xs'
@@ -410,7 +424,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
               </div>
 
               {/* Next Step Sequential Banner */}
-              <div className="bg-white border-2 border-[#C5A059] rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+              <div className="bg-white border-2 border-[#C5A059] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 shadow-xs">
                 <div>
                   <p className="font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432]">
                     CHAPTER I COMPLETE · 54 FLAGS UNSEALED
@@ -426,7 +440,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                 <button
                   type="button"
                   onClick={onProceedToQuiz}
-                  className="px-6 py-3.5 rounded-xl gold-shimmer-button text-[#231F20] text-sm font-semibold shadow-sm hover:shadow-md transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer min-h-[48px]"
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-xl gold-shimmer-button text-[#231F20] text-sm font-semibold shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer min-h-[50px]"
                 >
                   <span>Continue to Chapter II: Reflection Journal</span>
                   <ArrowRight className="w-4 h-4" />
@@ -466,7 +480,10 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
         </div>
 
         {/* Question Number Progress Bar */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-3 mb-6">
+        <div
+          ref={questionTopRef}
+          className="flex items-center gap-1.5 overflow-x-auto ios-scroll pb-3 mb-6 scroll-mt-24"
+        >
           {REFLECTION_QUESTIONS.map((q, idx) => {
             const isCurrent = idx === activeQuestionIdx;
             const isDone =
@@ -525,7 +542,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
-            className="bg-[#FAF8F5] border border-[#EAE5DC] rounded-2xl p-5 sm:p-7"
+            className="bg-[#FAF8F5] border border-[#EAE5DC] rounded-2xl p-4 sm:p-7"
           >
             <div className="flex items-center justify-between gap-2 mb-2">
               <span className="font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432]">
@@ -536,14 +553,14 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
               </span>
             </div>
 
-            <h4 className="font-serif-luxury text-2xl sm:text-3xl font-semibold text-[#231F20] mb-6 leading-snug">
+            <h4 className="font-serif-luxury text-2xl sm:text-3xl font-semibold text-[#231F20] mb-5 sm:mb-6 leading-snug">
               {currentQuestion.question}
             </h4>
 
             {/* Country Flag Picker (if required by question) */}
             {currentQuestion.requiresCountryPicker && currentQuestion.countryKey && (
               <div className="mb-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                   <label className="font-mono-stamp text-xs uppercase tracking-wider text-[#231F20] font-semibold">
                     1. SELECT FROM YOUR 54 COUNTRIES, XIQUI (REQUIRED *):
                   </label>
@@ -552,7 +569,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                     value={pickerSearch}
                     onChange={(e) => setPickerSearch(e.target.value)}
                     placeholder="Filter 54 flags..."
-                    className="px-3 py-1 text-xs bg-white border border-[#EAE5DC] rounded-lg text-[#231F20] placeholder:text-[#6E6764] focus:outline-none focus:border-[#C5A059]"
+                    className="w-full sm:w-auto px-3 py-1.5 text-xs bg-white border border-[#EAE5DC] rounded-lg text-[#231F20] placeholder:text-[#6E6764] focus:outline-none focus:border-[#C5A059] min-h-[38px]"
                   />
                 </div>
 
@@ -562,7 +579,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                   </div>
                 )}
 
-                <div className="max-h-44 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 bg-white p-3 rounded-xl border border-[#EAE5DC]">
+                <div className="max-h-48 overflow-y-auto ios-scroll pr-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 bg-white p-2.5 sm:p-3 rounded-xl border border-[#EAE5DC]">
                   {pickerCountries.map((country) => {
                     const formatted = `${country.flag} ${country.name}`;
                     const isChosen =
@@ -577,7 +594,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                             country
                           )
                         }
-                        className={`px-2.5 py-2 rounded-lg text-left text-xs font-medium transition-all flex items-center gap-2 min-h-[40px] cursor-pointer ${
+                        className={`px-2.5 py-2 rounded-lg text-left text-xs font-medium transition-all flex items-center gap-2 min-h-[42px] cursor-pointer ${
                           isChosen
                             ? 'bg-[#231F20] text-[#FAF8F5] shadow-xs'
                             : 'bg-[#FAF8F5] text-[#231F20] hover:bg-[#FAF3E3] border border-transparent hover:border-[#C5A059]/40'
@@ -615,29 +632,39 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
               />
             </div>
 
-            {/* Card Deck Navigation Footer */}
-            <div className="flex items-center justify-between gap-3 mt-6 pt-4 border-t border-[#EAE5DC]">
-              <button
-                type="button"
-                disabled={activeQuestionIdx === 0}
-                onClick={() => {
-                  setMandatoryWarning(null);
-                  setActiveQuestionIdx((i) => Math.max(0, i - 1));
-                }}
-                className="px-4 py-2.5 rounded-xl border border-[#EAE5DC] bg-white text-xs font-medium text-[#231F20] disabled:opacity-40 hover:border-[#C5A059] transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Previous</span>
-              </button>
+            {/* Card Deck Navigation Footer — Thumb-friendly on iPhone & iPad */}
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 mt-6 pt-4 border-t border-[#EAE5DC]">
+              <div className="flex items-center justify-between sm:justify-start gap-3">
+                <button
+                  type="button"
+                  disabled={activeQuestionIdx === 0}
+                  onClick={() => {
+                    setMandatoryWarning(null);
+                    setActiveQuestionIdx((i) => Math.max(0, i - 1));
+                    questionTopRef.current?.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'nearest',
+                    });
+                  }}
+                  className="px-4 py-2.5 rounded-xl border border-[#EAE5DC] bg-white text-xs font-medium text-[#231F20] disabled:opacity-40 hover:border-[#C5A059] transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Previous</span>
+                </button>
 
-              <span className="font-mono-stamp text-[11px] text-[#6E6764]">
+                <span className="font-mono-stamp text-[11px] text-[#6E6764] sm:hidden">
+                  Auto-saved
+                </span>
+              </div>
+
+              <span className="hidden sm:inline font-mono-stamp text-[11px] text-[#6E6764]">
                 Auto-saved in Your Passport Journal
               </span>
 
               <button
                 type="button"
                 onClick={handleNextQuestion}
-                className="px-5 py-2.5 rounded-xl gold-shimmer-button text-[#231F20] text-xs font-semibold hover:opacity-95 transition-all flex items-center gap-1.5 min-h-[44px] cursor-pointer shadow-xs"
+                className="w-full sm:w-auto px-5 py-3 rounded-xl gold-shimmer-button text-[#231F20] text-xs sm:text-sm font-semibold hover:opacity-95 transition-all flex items-center justify-center gap-1.5 min-h-[48px] cursor-pointer shadow-xs"
               >
                 <span>
                   {activeQuestionIdx < REFLECTION_QUESTIONS.length - 1

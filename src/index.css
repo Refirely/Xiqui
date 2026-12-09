@@ -11,6 +11,7 @@
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
+    overscroll-behavior-y: none;
   }
 
   body {
@@ -19,7 +20,20 @@
     color: #231F20;
     overflow-x: hidden;
     min-height: 100dvh;
+    padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
   }
 
   h1, h2, h3, h4, .font-serif-luxury {
@@ -31,14 +45,18 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Prevent iOS Safari on iPhone from auto-zooming when Xiqui taps inputs, textareas, or selects */
-  @media (max-width: 767px) {
+  /* Prevent iOS/iPadOS Safari on iPhone & iPad from auto-zooming when Xiqui taps inputs, textareas, or selects */
+  @media (max-width: 1024px) {
     input,
     textarea,
     select {
       font-size: 16px !important;
     }
   }
+}
+
+.ios-scroll {
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Subtle bespoke linen & stationery grain */

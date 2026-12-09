@@ -395,11 +395,11 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
 
   return (
     <div className="bg-white border border-[#C5A059]/30 rounded-2xl overflow-hidden shadow-xs">
-      {/* Map Header & Region / Zoom / Quick-Jump Controls */}
-      <div className="px-4 py-3.5 sm:px-6 border-b border-[#EAE5DC] flex flex-wrap items-center justify-between gap-3 bg-[#FAF8F5]/70">
+      {/* Map Header & Region / Zoom / Quick-Jump Controls — Optimized for iPhone & iPad */}
+      <div className="px-3.5 py-3.5 sm:px-6 border-b border-[#EAE5DC] flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#FAF8F5]/70">
         <div className="flex items-center gap-2.5">
           <Globe className="w-4 h-4 text-[#C5A059] shrink-0" />
-          <span className="font-mono-stamp text-xs uppercase tracking-wider text-[#231F20] font-semibold">
+          <span className="font-mono-stamp text-[11px] sm:text-xs uppercase tracking-wider text-[#231F20] font-semibold">
             {mode === 'visited54'
               ? hasScratchedFirstCountry
                 ? 'Your 54 Gold-Stamped Countries, Xiqui'
@@ -410,10 +410,10 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Quick-Jump & Center Country Dropdown so Xiqui can immediately fly to any specific country */}
-          <div className="relative flex items-center bg-white border border-[#C5A059]/45 rounded-xl px-2.5 py-1 min-h-[34px]">
-            <MapPin className="w-3.5 h-3.5 text-[#9A7432] mr-1.5 shrink-0" />
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+          {/* Quick-Jump & Center Country Dropdown so Xiqui can immediately fly to any specific country on iPhone/iPad */}
+          <div className="relative flex items-center bg-white border border-[#C5A059]/55 rounded-xl px-3 py-1.5 min-h-[42px] sm:min-h-[38px] w-full sm:w-auto shadow-2xs">
+            <MapPin className="w-4 h-4 text-[#9A7432] mr-2 shrink-0" />
             <select
               aria-label="Jump and zoom to a specific country on the map"
               value={mode === 'visited54' ? selectedVisitedCode || '' : ''}
@@ -434,7 +434,7 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                   }
                 }
               }}
-              className="text-xs font-medium text-[#231F20] bg-transparent focus:outline-none cursor-pointer pr-1 max-w-[185px] sm:max-w-[220px]"
+              className="w-full sm:w-auto text-xs font-medium text-[#231F20] bg-transparent focus:outline-none cursor-pointer pr-1 sm:max-w-[230px]"
             >
               <option value="">
                 {mode === 'visited54'
@@ -455,48 +455,50 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
             </select>
           </div>
 
-          {/* Zoom In / Zoom Out Buttons */}
-          <div className="flex items-center gap-1 bg-white border border-[#EAE5DC] p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={handleZoomIn}
-              className="px-2.5 py-1 rounded-lg text-xs font-medium text-[#231F20] hover:bg-[#FAF3E3] transition-colors flex items-center gap-1 min-h-[32px] cursor-pointer"
-              title="Zoom In"
-            >
-              <ZoomIn className="w-3.5 h-3.5 text-[#9A7432]" />
-              <span>Zoom In</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleZoomOut}
-              disabled={zoomScale <= 1 && panOffset.x === 0 && panOffset.y === 0}
-              className="px-2.5 py-1 rounded-lg text-xs font-medium text-[#231F20] disabled:opacity-40 hover:bg-[#FAF3E3] transition-colors flex items-center gap-1 min-h-[32px] cursor-pointer"
-              title="Zoom Out"
-            >
-              <ZoomOut className="w-3.5 h-3.5 text-[#9A7432]" />
-              <span>Zoom Out</span>
-            </button>
-          </div>
+          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2">
+            {/* Zoom In / Zoom Out Buttons */}
+            <div className="flex items-center gap-1 bg-white border border-[#EAE5DC] p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={handleZoomIn}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#231F20] hover:bg-[#FAF3E3] active:bg-[#FAF3E3] transition-colors flex items-center gap-1 min-h-[36px] cursor-pointer"
+                title="Zoom In"
+              >
+                <ZoomIn className="w-3.5 h-3.5 text-[#9A7432]" />
+                <span>Zoom In</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleZoomOut}
+                disabled={zoomScale <= 1 && panOffset.x === 0 && panOffset.y === 0}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#231F20] disabled:opacity-40 hover:bg-[#FAF3E3] active:bg-[#FAF3E3] transition-colors flex items-center gap-1 min-h-[36px] cursor-pointer"
+                title="Zoom Out"
+              >
+                <ZoomOut className="w-3.5 h-3.5 text-[#9A7432]" />
+                <span>Zoom Out</span>
+              </button>
+            </div>
 
-          {/* Region Zoom Preset Controls */}
-          <div className="flex flex-wrap items-center gap-1 bg-[#EAE5DC]/70 p-1 rounded-xl">
-            {(Object.keys(VIEWPORT_CONFIGS) as ViewportPreset[]).map((key) => {
-              const active = preset === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => handleSelectPreset(key)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap shrink-0 min-h-[34px] cursor-pointer ${
-                    active
-                      ? 'bg-white text-[#231F20] shadow-xs border border-[#C5A059]/40'
-                      : 'text-[#6E6764] hover:text-[#231F20]'
-                  }`}
-                >
-                  {VIEWPORT_CONFIGS[key].label}
-                </button>
-              );
-            })}
+            {/* Region Zoom Preset Controls */}
+            <div className="flex items-center gap-1 bg-[#EAE5DC]/70 p-1 rounded-xl overflow-x-auto ios-scroll max-w-full">
+              {(Object.keys(VIEWPORT_CONFIGS) as ViewportPreset[]).map((key) => {
+                const active = preset === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => handleSelectPreset(key)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer ${
+                      active
+                        ? 'bg-white text-[#231F20] shadow-xs border border-[#C5A059]/40'
+                        : 'text-[#6E6764] hover:text-[#231F20]'
+                    }`}
+                  >
+                    {VIEWPORT_CONFIGS[key].label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -511,7 +513,10 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
           onPointerUp={handlePointerUpOrCancel}
           onPointerCancel={handlePointerUpOrCancel}
           onPointerLeave={handlePointerUpOrCancel}
-          style={{ touchAction: 'none' }}
+          style={{
+            touchAction:
+              zoomScale > 1.02 || preset !== 'world' ? 'none' : 'pan-y pinch-zoom',
+          }}
           className={`w-full h-full ${
             isDragging
               ? 'cursor-grabbing'
@@ -688,6 +693,13 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                   }
                   onMouseLeave={() => setHoveredLabel(null)}
                 >
+                  {/* Invisible Touch Hit-Target Circle for iPhone & iPad */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={Math.max(6.5, currentView.pinRadius * 2.6) * pinScale}
+                    fill="transparent"
+                  />
                   {isSelected && (
                     <circle
                       cx={cx}
@@ -742,6 +754,13 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                   }
                   onMouseLeave={() => setHoveredLabel(null)}
                 >
+                  {/* Invisible Touch Hit-Target Circle for iPhone & iPad */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={Math.max(7.5, currentView.pinRadius * 2.8) * pinScale}
+                    fill="transparent"
+                  />
                   {isIndia && indiaUnlocked && (
                     <circle
                       cx={cx}
@@ -777,12 +796,12 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
 
         {/* On-Screen Directional Pan D-Pad + Drag Hint (Shown when zoomed in or in regional view) */}
         {(zoomScale > 1 || preset !== 'world') && (
-          <div className="absolute top-3 right-3 flex flex-col items-end gap-2">
-            <div className="bg-white/95 backdrop-blur-xs border border-[#C5A059]/50 rounded-2xl p-1.5 shadow-md flex flex-col items-center gap-1">
+          <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5">
+            <div className="bg-white/95 backdrop-blur-xs border border-[#C5A059]/60 rounded-2xl p-1.5 shadow-md flex flex-col items-center gap-1">
               <button
                 type="button"
                 onClick={() => handleNudgePan(0, -1)}
-                className="w-7 h-7 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
+                className="w-8 h-8 sm:w-8 sm:h-8 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] active:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
                 title="Pan North / Up"
                 aria-label="Pan Map Up"
               >
@@ -792,7 +811,7 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                 <button
                   type="button"
                   onClick={() => handleNudgePan(-1, 0)}
-                  className="w-7 h-7 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
+                  className="w-8 h-8 sm:w-8 sm:h-8 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] active:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
                   title="Pan West / Left"
                   aria-label="Pan Map Left"
                 >
@@ -801,7 +820,7 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                 <button
                   type="button"
                   onClick={() => setPanOffset({ x: 0, y: 0 })}
-                  className="w-7 h-7 rounded-lg bg-[#FAF3E3] hover:bg-[#E8D5B0] border border-[#C5A059]/50 flex items-center justify-center text-[#231F20] cursor-pointer"
+                  className="w-8 h-8 sm:w-8 sm:h-8 rounded-lg bg-[#FAF3E3] hover:bg-[#E8D5B0] active:bg-[#E8D5B0] border border-[#C5A059]/50 flex items-center justify-center text-[#231F20] cursor-pointer"
                   title="Re-center current view"
                   aria-label="Center Map"
                 >
@@ -810,7 +829,7 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                 <button
                   type="button"
                   onClick={() => handleNudgePan(1, 0)}
-                  className="w-7 h-7 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
+                  className="w-8 h-8 sm:w-8 sm:h-8 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] active:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
                   title="Pan East / Right"
                   aria-label="Pan Map Right"
                 >
@@ -820,27 +839,27 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
               <button
                 type="button"
                 onClick={() => handleNudgePan(0, 1)}
-                className="w-7 h-7 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
+                className="w-8 h-8 sm:w-8 sm:h-8 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] active:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
                 title="Pan South / Down"
                 aria-label="Pan Map Down"
               >
                 <ChevronDown className="w-4 h-4 text-[#9A7432]" />
               </button>
             </div>
-            <span className="bg-[#231F20]/85 text-[#FAF8F5] font-mono-stamp text-[10px] px-2.5 py-1 rounded-lg shadow-2xs pointer-events-none">
+            <span className="hidden sm:inline-block bg-[#231F20]/85 text-[#FAF8F5] font-mono-stamp text-[10px] px-2.5 py-1 rounded-lg shadow-2xs pointer-events-none">
               Drag map or use arrows to move
             </span>
           </div>
         )}
 
         {/* Floating Tooltip / Status Caption */}
-        <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-          <div className="bg-white/95 backdrop-blur-xs border border-[#C5A059]/40 px-3.5 py-1.5 rounded-xl shadow-xs text-xs text-[#231F20] font-medium">
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div className="bg-white/95 backdrop-blur-xs border border-[#C5A059]/45 px-3 py-1.5 rounded-xl shadow-xs text-[11px] sm:text-xs text-[#231F20] font-medium max-w-full">
             {hoveredLabel ||
               (mode === 'visited54'
                 ? hasScratchedFirstCountry
-                  ? 'Drag to pan when zoomed in, use "Jump & Zoom to Country", or tap any gold country'
-                  : '✨ Tap or scratch the FIRST country outside Portugal you visited (or use Jump & Zoom above)!'
+                  ? 'Tap any gold country or use "Jump & Zoom to Country" above'
+                  : '✨ Tap any visited country on the map (or use Jump & Zoom above) to reveal all 54 stamps!'
                 : indiaUnlocked
                 ? 'India VIP Visa Approved! Tap any unexplored country to choose up to 5 dream destinations'
                 : 'Tap any unexplored pin or country on the map to choose where you want to travel next')}
@@ -850,7 +869,7 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
             <button
               type="button"
               onClick={handleResetView}
-              className="pointer-events-auto bg-[#231F20] text-[#FAF8F5] px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 shadow-xs hover:bg-[#3A3436] transition-colors cursor-pointer"
+              className="pointer-events-auto bg-[#231F20] text-[#FAF8F5] px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 shadow-xs hover:bg-[#3A3436] transition-colors cursor-pointer min-h-[34px]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset View

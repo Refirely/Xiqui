@@ -181,20 +181,22 @@ export default function App() {
     if (firstMissingQuestion) {
       playCuteCatMeow(1.05);
       setActiveStep('quiz');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       setValidationToast(
         `🐱 Meow! Before dispatching your passport to Ganesh, please finish your mandatory Personal Note on "${firstMissingQuestion.categoryLabel}" in Chapter II (Reflection Journal)!`
       );
-      setTimeout(() => setValidationToast(null), 6000);
+      setTimeout(() => setValidationToast(null), 6500);
       return;
     }
 
     if (!(journal.birthday26Note || '').trim()) {
       playCuteCatMeow(1.1);
       setActiveStep('whereNext');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       setValidationToast(
         '🐱 Purr-lease wait, Xiqui! Before sending your answers to Ganesh, write your mandatory 26th Birthday Wish & VIP Itinerary Note in Chapter III!'
       );
-      setTimeout(() => setValidationToast(null), 6000);
+      setTimeout(() => setValidationToast(null), 6500);
       return;
     }
 
@@ -229,10 +231,23 @@ export default function App() {
   };
 
   const handleCopyAnswersInModal = async () => {
+    const reportText = formatPassportAnswersReport();
     try {
-      await navigator.clipboard.writeText(formatPassportAnswersReport());
+      await navigator.clipboard.writeText(reportText);
     } catch {
-      // ignore clipboard permissions error
+      try {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = reportText;
+        tempArea.style.position = 'fixed';
+        tempArea.style.opacity = '0';
+        document.body.appendChild(tempArea);
+        tempArea.focus();
+        tempArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempArea);
+      } catch {
+        // ignore fallback error
+      }
     }
     setCopiedSuccess(true);
     setHasDispatchedFinal(true);
@@ -258,20 +273,20 @@ export default function App() {
         <PassportCover onOpenPassport={() => setIsPassportOpen(true)} />
       ) : (
         <div className="min-h-screen linen-texture flex flex-col">
-          {/* Top Bar Contract: 3 Clean Zones separated by gap-6 */}
-          <header className="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#C5A059]/35 px-4 sm:px-8 py-3">
-            <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 sm:gap-6">
+          {/* Sticky Top Bar + Mobile/iPad 3-Chapter Switcher */}
+          <header className="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#C5A059]/35 px-3 sm:px-8 py-2.5 sm:py-3">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-2.5 sm:gap-6">
               {/* Zone 1: Single-line Brand Wordmark with ornate gold F crest */}
               <button
                 type="button"
                 onClick={() => setIsPassportOpen(false)}
-                className="flex items-center gap-2.5 font-serif-luxury text-lg sm:text-xl font-semibold tracking-tight text-[#231F20] whitespace-nowrap shrink-0 cursor-pointer hover:text-[#9A7432] transition-colors"
+                className="flex items-center gap-2 font-serif-luxury text-base sm:text-xl font-semibold tracking-tight text-[#231F20] whitespace-nowrap shrink-0 cursor-pointer hover:text-[#9A7432] transition-colors min-h-[40px]"
                 title="Return to Portuguese Passport Cover"
               >
                 <img
                   src={PASSPORT_BIO.crestFUrl}
                   alt="F Crest"
-                  className="w-8 h-8 rounded-full object-cover border border-[#C5A059] shadow-2xs shrink-0"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-[#C5A059] shadow-2xs shrink-0"
                 />
                 <span>Xiqui · XXV Passport</span>
               </button>
@@ -315,11 +330,45 @@ export default function App() {
                 <button
                   type="button"
                   onClick={openPassportDispatchModal}
-                  className="px-4 py-2 rounded-xl gold-shimmer-button text-[#231F20] text-xs font-bold shadow-sm border border-[#C5A059] whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer flex items-center gap-1.5"
+                  className="px-3 sm:px-4 py-2 rounded-xl gold-shimmer-button text-[#231F20] text-[11px] sm:text-xs font-bold shadow-sm border border-[#C5A059] whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer flex items-center gap-1.5"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#7A581B]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#7A581B] shrink-0" />
                   <span>Send Answers to Ganesh</span>
                 </button>
+              </div>
+            </div>
+
+            {/* Mobile & iPad 3-Chapter Segmented Switcher (Sticky inside Header) */}
+            <div className="lg:hidden max-w-7xl mx-auto pt-2.5">
+              <div className="bg-white border border-[#C5A059]/45 p-1 rounded-2xl grid grid-cols-3 gap-1 shadow-2xs">
+                {(
+                  [
+                    { id: 'stamps', shortLabel: '1. Ch. I: 54 Stamps' },
+                    { id: 'quiz', shortLabel: '2. Ch. II: Reflections' },
+                    { id: 'whereNext', shortLabel: '3. Ch. III: Where Next' },
+                  ] as const
+                ).map((tab) => {
+                  const isActive = activeStep === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => handleSelectStep(tab.id)}
+                      className={`relative py-2 px-1.5 sm:px-2 rounded-xl text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap truncate min-h-[40px] cursor-pointer ${
+                        isActive ? 'text-[#231F20] font-semibold' : 'text-[#6E6764]'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.div
+                          layoutId="mobileTabPill"
+                          className="absolute inset-0 bg-[#FAF3E3] border border-[#C5A059]/60 rounded-xl"
+                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                      <span className="relative z-10">{tab.shortLabel}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </header>
@@ -331,7 +380,7 @@ export default function App() {
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                className="max-w-4xl mx-auto mt-3 px-4 w-full"
+                className="max-w-4xl mx-auto mt-3 px-3 sm:px-4 w-full"
               >
                 <div className="bg-[#FDF4F2] border-2 border-[#D98A7C] rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3">
                   <p className="text-xs sm:text-sm font-medium text-[#231F20]">
@@ -340,7 +389,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setValidationToast(null)}
-                    className="p-1 text-[#6E6764] hover:text-[#231F20] cursor-pointer"
+                    className="p-1.5 text-[#6E6764] hover:text-[#231F20] cursor-pointer shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -349,42 +398,8 @@ export default function App() {
             )}
           </AnimatePresence>
 
-          {/* Mobile & Tablet 3-Chapter Segmented Switcher */}
-          <div className="lg:hidden px-4 pt-3.5">
-            <div className="bg-white border border-[#C5A059]/40 p-1 rounded-2xl grid grid-cols-3 gap-1 shadow-2xs">
-              {(
-                [
-                  { id: 'stamps', shortLabel: '1. Ch. I: 54 Stamps' },
-                  { id: 'quiz', shortLabel: '2. Ch. II: Reflections' },
-                  { id: 'whereNext', shortLabel: '3. Ch. III: Where Next' },
-                ] as const
-              ).map((tab) => {
-                const isActive = activeStep === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => handleSelectStep(tab.id)}
-                    className={`relative py-2 px-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap truncate min-h-[40px] cursor-pointer ${
-                      isActive ? 'text-[#231F20] font-semibold' : 'text-[#6E6764]'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.div
-                        layoutId="mobileTabPill"
-                        className="absolute inset-0 bg-[#FAF3E3] border border-[#C5A059]/60 rounded-xl"
-                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      />
-                    )}
-                    <span className="relative z-10">{tab.shortLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {/* Main Content Container */}
-          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10">
+          <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-8 py-5 sm:py-10">
             <AnimatePresence mode="wait">
               {(activeStep === 'stamps' || activeStep === 'quiz') && (
                 <motion.div
@@ -528,11 +543,11 @@ export default function App() {
                     className="w-full font-mono-stamp text-xs bg-[#FAF8F5] border border-[#EAE5DC] rounded-xl p-3.5 text-[#231F20] mb-5 focus:outline-none"
                   />
 
-                  <div className="flex flex-wrap items-center justify-end gap-3 mb-4">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 mb-4">
                     <button
                       type="button"
                       onClick={handleDownloadPdfDossier}
-                      className="px-5 py-3 rounded-xl border-2 border-[#C5A059] bg-[#FAF3E3] text-xs sm:text-sm font-bold text-[#231F20] hover:bg-[#F3E5C8] transition-colors flex items-center gap-2 min-h-[46px] cursor-pointer shadow-xs"
+                      className="w-full sm:w-auto px-5 py-3 rounded-xl border-2 border-[#C5A059] bg-[#FAF3E3] text-xs sm:text-sm font-bold text-[#231F20] hover:bg-[#F3E5C8] transition-colors flex items-center justify-center gap-2 min-h-[48px] cursor-pointer shadow-xs"
                     >
                       <FileDown className="w-4 h-4 text-[#9A7432]" />
                       <span>
@@ -543,7 +558,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleCopyAnswersInModal}
-                      className="px-5 py-3 rounded-xl gold-shimmer-button text-[#231F20] text-xs sm:text-sm font-bold flex items-center gap-2 min-h-[46px] cursor-pointer shadow-sm"
+                      className="w-full sm:w-auto px-5 py-3 rounded-xl gold-shimmer-button text-[#231F20] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 min-h-[48px] cursor-pointer shadow-sm"
                     >
                       {copiedSuccess ? (
                         <>

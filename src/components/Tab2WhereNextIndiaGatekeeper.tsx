@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   UNEXPLORED_DESTINATIONS,
@@ -39,6 +39,8 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
     message: string;
   } | null>(null);
   const [wishValidationAlert, setWishValidationAlert] = useState<string | null>(null);
+  const blockedBannerRef = useRef<HTMLDivElement | null>(null);
+  const indiaVipCardRef = useRef<HTMLDivElement | null>(null);
 
   const handleSelectDestination = (dest: UnexploredDestination) => {
     // Case 1: Clicking INDIA (IND)
@@ -57,6 +59,9 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
             journal.birthday26Country || '🇮🇳 India (VIP Royal Tour Hosted by Ganesh)',
         });
         setBlockedModal(null);
+        setTimeout(() => {
+          indiaVipCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 140);
       }
       return;
     }
@@ -71,6 +76,9 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
         attemptedCountry: `${dest.flag} ${dest.name}`,
         message: msg,
       });
+      setTimeout(() => {
+        blockedBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 90);
       return;
     }
 
@@ -121,7 +129,7 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
   return (
     <div className="space-y-8">
       {/* Header Prompt from Ganesh to Xiqui (You) — Chapter III */}
-      <div className="bg-white border border-[#C5A059]/35 rounded-2xl p-6 sm:p-8 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div className="bg-white border border-[#C5A059]/35 rounded-2xl p-5 sm:p-8 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="max-w-2xl">
           <p className="font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432] mb-1.5">
             CHAPTER III · YOUR UNEXPLORED TERRITORIES &amp; NEXT BIRTHDAY HORIZON
@@ -153,53 +161,55 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
       </div>
 
       {/* Playful Passport-Control Rejection Modal / Alert from Ganesh */}
-      <AnimatePresence>
-        {blockedModal && !journal.indiaUnlocked && (
-          <motion.div
-            initial={{ opacity: 0, y: -12, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.97 }}
-            transition={{ duration: 0.2 }}
-            className="bg-[#231F20] text-[#FAF8F5] border-2 border-[#D98A7C] rounded-2xl p-5 sm:p-6 shadow-lg"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-[#D98A7C]/20 border border-[#D98A7C] flex items-center justify-center shrink-0 mt-0.5">
-                  <ShieldAlert className="w-5 h-5 text-[#D98A7C]" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="font-mono-stamp text-xs uppercase tracking-widest text-[#D98A7C]">
-                      VISA REQUEST INTERCEPTED BY GANESH · {blockedModal.attemptedCountry}
-                    </span>
+      <div ref={blockedBannerRef} className="scroll-mt-24">
+        <AnimatePresence>
+          {blockedModal && !journal.indiaUnlocked && (
+            <motion.div
+              initial={{ opacity: 0, y: -12, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.97 }}
+              transition={{ duration: 0.2 }}
+              className="bg-[#231F20] text-[#FAF8F5] border-2 border-[#D98A7C] rounded-2xl p-5 sm:p-6 shadow-lg"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-[#D98A7C]/20 border border-[#D98A7C] flex items-center justify-center shrink-0 mt-0.5">
+                    <ShieldAlert className="w-5 h-5 text-[#D98A7C]" />
                   </div>
-                  <p className="font-serif-luxury text-xl sm:text-2xl font-medium text-[#FAF8F5] leading-snug">
-                    {blockedModal.message}
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setBlockedModal(null)}
-                      className="px-4 py-2.5 rounded-xl gold-shimmer-button text-[#231F20] text-xs font-semibold shadow-xs hover:opacity-95 transition-opacity cursor-pointer min-h-[42px]"
-                    >
-                      Got It! Let Me Find That Country Below
-                    </button>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className="font-mono-stamp text-xs uppercase tracking-widest text-[#D98A7C]">
+                        VISA REQUEST INTERCEPTED BY GANESH · {blockedModal.attemptedCountry}
+                      </span>
+                    </div>
+                    <p className="font-serif-luxury text-xl sm:text-2xl font-medium text-[#FAF8F5] leading-snug">
+                      {blockedModal.message}
+                    </p>
+                    <div className="mt-4 flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setBlockedModal(null)}
+                        className="px-4 py-2.5 rounded-xl gold-shimmer-button text-[#231F20] text-xs font-semibold shadow-xs hover:opacity-95 transition-opacity cursor-pointer min-h-[42px]"
+                      >
+                        Got It! Let Me Find That Country Below
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <button
-                type="button"
-                onClick={() => setBlockedModal(null)}
-                className="p-2 text-[#EAE5DC] hover:text-white cursor-pointer"
-                aria-label="Close passport control alert"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                <button
+                  type="button"
+                  onClick={() => setBlockedModal(null)}
+                  className="p-2 text-[#EAE5DC] hover:text-white cursor-pointer"
+                  aria-label="Close passport control alert"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Interactive World Map in "Where Next?" Mode (Stealth: India looks like all other unexplored countries until clicked!) */}
       <WorldMapVector
@@ -210,14 +220,15 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
       />
 
       {/* Celebratory India VIP Visa Card (Revealed ONLY after she selects India!) */}
-      <AnimatePresence>
-        {journal.indiaUnlocked && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="relative bg-white border-2 border-[#C5A059] rounded-2xl p-6 sm:p-8 shadow-md overflow-hidden"
-          >
+      <div ref={indiaVipCardRef} className="scroll-mt-24">
+        <AnimatePresence>
+          {journal.indiaUnlocked && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+              className="relative bg-white border-2 border-[#C5A059] rounded-2xl p-5 sm:p-8 shadow-md overflow-hidden"
+            >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#EAE5DC] pb-6 mb-6">
               <div>
                 <div className="inline-flex items-center gap-2 font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432] mb-2">
@@ -266,6 +277,7 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
 
       {/* Unexplored Territory Destination Cards Grid (Stealth: India is NOT highlighted before selection!) */}
       <div className="bg-white border border-[#EAE5DC] rounded-2xl p-6 sm:p-8">
