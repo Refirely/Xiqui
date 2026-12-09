@@ -6,14 +6,46 @@ import {
   UNEXPLORED_DESTINATIONS,
 } from '../data/passportData';
 
+let sharedAudioCtx: AudioContext | null = null;
+let activeSerenadeNodes: Array<{ stop: () => void }> = [];
+let hasAutoPlayedTwiceSession = false;
+
+function getOrCreateAudioContext(): AudioContext | null {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+      sharedAudioCtx = new AudioCtx();
+    }
+    return sharedAudioCtx;
+  } catch {
+    return null;
+  }
+}
+
+function stopActiveSerenade(): void {
+  activeSerenadeNodes.forEach((node) => {
+    try {
+      node.stop();
+    } catch {
+      // ignore already stopped oscillator
+    }
+  });
+  activeSerenadeNodes = [];
+}
+
 /**
  * Plays a cute synthesized cat "Meow!" + warm harmonic chime using Web Audio API.
  */
 export function playCuteCatMeow(pitchMultiplier = 1): void {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getOrCreateAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
     const now = ctx.currentTime;
 
     const osc = ctx.createOscillator();
@@ -50,17 +82,25 @@ export function playCuteCatMeow(pitchMultiplier = 1): void {
 
 /**
  * Plays the "Happy Birthday to You" melody performed as a charming Cat Meow & Music-Box Chime Serenade!
+ * @param repeatCount Number of times to play the melody back-to-back (default 1 for manual click, 2 for initial homepage load)
  */
-export function playHappyBirthdayCatSerenade(): void {
+export function playHappyBirthdayCatSerenade(repeatCount = 1): boolean {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
+    const ctx = getOrCreateAudioContext();
+    if (!ctx) return false;
 
-    // Happy Birthday first phrase + cute meow flourish:
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    // Stop any previous serenade so manual clicks never overlap
+    stopActiveSerenade();
+
+    const now = ctx.currentTime + 0.05;
+
+    // Happy Birthday phrase + cute meow flourish (~5.65s per loop):
     // G4, G4, A4, G4, C5, B4 | G4, G4, A4, G4, D5, C5
-    const notes: Array<{ freq: number; start: number; dur: number }> = [
+    const baseNotes: Array<{ freq: number; start: number; dur: number }> = [
       { freq: 392.0, start: 0.0, dur: 0.24 },  // Hap-
       { freq: 392.0, start: 0.27, dur: 0.22 }, // py
       { freq: 440.0, start: 0.52, dur: 0.42 }, // Birth-
@@ -75,52 +115,121 @@ export function playHappyBirthdayCatSerenade(): void {
       { freq: 523.25, start: 4.68, dur: 0.85 }, // You! (Purr-Meow!)
     ];
 
-    notes.forEach((n) => {
-      const t = now + n.start;
+    const loopCycleSeconds = 5.85;
+    const newNodes: Array<{ stop: () => void }> = [];
 
-      // 1. Music-box golden bell tone
-      const bellOsc = ctx.createOscillator();
-      const bellGain = ctx.createGain();
-      bellOsc.type = 'sine';
-      bellOsc.frequency.setValueAtTime(n.freq * 2, t);
-      bellGain.gain.setValueAtTime(0.001, t);
-      bellGain.gain.linearRampToValueAtTime(0.11, t + 0.02);
-      bellGain.gain.exponentialRampToValueAtTime(0.001, t + n.dur);
-      bellOsc.connect(bellGain);
-      bellGain.connect(ctx.destination);
-      bellOsc.start(t);
-      bellOsc.stop(t + n.dur + 0.05);
+    for (let loop = 0; loop < repeatCount; loop++) {
+      const loopOffset = loop * loopCycleSeconds;
 
-      // 2. Cute "Meow" vocal formant glide on each note
-      const meowOsc = ctx.createOscillator();
-      const meowFilter = ctx.createBiquadFilter();
-      const meowGain = ctx.createGain();
+      baseNotes.forEach((n) => {
+        const t = now + loopOffset + n.start;
 
-      meowOsc.type = 'triangle';
-      meowOsc.frequency.setValueAtTime(n.freq * 0.91, t);
-      meowOsc.frequency.exponentialRampToValueAtTime(n.freq * 1.12, t + n.dur * 0.35);
-      meowOsc.frequency.exponentialRampToValueAtTime(n.freq * 0.96, t + n.dur);
+        // 1. Music-box golden bell tone
+        const bellOsc = ctx.createOscillator();
+        const bellGain = ctx.createGain();
+        bellOsc.type = 'sine';
+        bellOsc.frequency.setValueAtTime(n.freq * 2, t);
+        bellGain.gain.setValueAtTime(0.001, t);
+        bellGain.gain.linearRampToValueAtTime(0.11, t + 0.02);
+        bellGain.gain.exponentialRampToValueAtTime(0.001, t + n.dur);
+        bellOsc.connect(bellGain);
+        bellGain.connect(ctx.destination);
+        bellOsc.start(t);
+        bellOsc.stop(t + n.dur + 0.05);
+        newNodes.push(bellOsc);
 
-      meowFilter.type = 'bandpass';
-      meowFilter.frequency.setValueAtTime(1250, t);
-      meowFilter.frequency.exponentialRampToValueAtTime(1750, t + n.dur * 0.35);
-      meowFilter.frequency.exponentialRampToValueAtTime(950, t + n.dur);
-      meowFilter.Q.value = 2.6;
+        // 2. Cute "Meow" vocal formant glide on each note
+        const meowOsc = ctx.createOscillator();
+        const meowFilter = ctx.createBiquadFilter();
+        const meowGain = ctx.createGain();
 
-      meowGain.gain.setValueAtTime(0.001, t);
-      meowGain.gain.linearRampToValueAtTime(0.18, t + 0.04);
-      meowGain.gain.exponentialRampToValueAtTime(0.001, t + n.dur);
+        meowOsc.type = 'triangle';
+        meowOsc.frequency.setValueAtTime(n.freq * 0.91, t);
+        meowOsc.frequency.exponentialRampToValueAtTime(n.freq * 1.12, t + n.dur * 0.35);
+        meowOsc.frequency.exponentialRampToValueAtTime(n.freq * 0.96, t + n.dur);
 
-      meowOsc.connect(meowFilter);
-      meowFilter.connect(meowGain);
-      meowGain.connect(ctx.destination);
+        meowFilter.type = 'bandpass';
+        meowFilter.frequency.setValueAtTime(1250, t);
+        meowFilter.frequency.exponentialRampToValueAtTime(1750, t + n.dur * 0.35);
+        meowFilter.frequency.exponentialRampToValueAtTime(950, t + n.dur);
+        meowFilter.Q.value = 2.6;
 
-      meowOsc.start(t);
-      meowOsc.stop(t + n.dur + 0.04);
-    });
+        meowGain.gain.setValueAtTime(0.001, t);
+        meowGain.gain.linearRampToValueAtTime(0.18, t + 0.04);
+        meowGain.gain.exponentialRampToValueAtTime(0.001, t + n.dur);
+
+        meowOsc.connect(meowFilter);
+        meowFilter.connect(meowGain);
+        meowGain.connect(ctx.destination);
+
+        meowOsc.start(t);
+        meowOsc.stop(t + n.dur + 0.04);
+        newNodes.push(meowOsc);
+      });
+    }
+
+    activeSerenadeNodes = newNodes;
+    return ctx.state === 'running';
   } catch {
-    // Ignore if audio context is restricted
+    return false;
   }
+}
+
+/**
+ * Automatically plays the Happy Birthday Cat Serenade TWICE as soon as the home page loads.
+ * If browser autoplay rules suspend the AudioContext until the first touch/tap,
+ * it seamlessly triggers the 2x serenade on the very first touch/interaction and then detaches.
+ */
+export function triggerHomeAutoPlayCatSerenadeTwice(): () => void {
+  if (hasAutoPlayedTwiceSession) {
+    return () => {};
+  }
+
+  const ctx = getOrCreateAudioContext();
+  if (!ctx) return () => {};
+
+  let cleanedUp = false;
+
+  const removeListeners = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    window.removeEventListener('pointerdown', onFirstInteraction);
+    window.removeEventListener('touchstart', onFirstInteraction);
+    window.removeEventListener('keydown', onFirstInteraction);
+  };
+
+  const onFirstInteraction = () => {
+    if (hasAutoPlayedTwiceSession) {
+      removeListeners();
+      return;
+    }
+    hasAutoPlayedTwiceSession = true;
+    removeListeners();
+    playHappyBirthdayCatSerenade(2);
+  };
+
+  // Attempt immediate automatic playback of 2x serenade on page load
+  ctx
+    .resume()
+    .then(() => {
+      if (ctx.state === 'running' && !hasAutoPlayedTwiceSession) {
+        hasAutoPlayedTwiceSession = true;
+        removeListeners();
+        playHappyBirthdayCatSerenade(2);
+      }
+    })
+    .catch(() => {
+      // Wait for first touch/tap on iOS Safari if blocked
+    });
+
+  // Fallback if browser starts in 'suspended' state until first touch
+  if (!hasAutoPlayedTwiceSession) {
+    window.addEventListener('pointerdown', onFirstInteraction, { passive: true });
+    window.addEventListener('touchstart', onFirstInteraction, { passive: true });
+    window.addEventListener('keydown', onFirstInteraction, { passive: true });
+  }
+
+  return removeListeners;
 }
 
 /**

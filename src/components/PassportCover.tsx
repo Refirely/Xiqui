@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { PASSPORT_BIO } from '../data/passportData';
-import { playHappyBirthdayCatSerenade } from '../lib/catAudioAndPdf';
+import {
+  playHappyBirthdayCatSerenade,
+  triggerHomeAutoPlayCatSerenadeTwice,
+} from '../lib/catAudioAndPdf';
 import { GoldenCatCompanion } from './GoldenCatCompanion';
 import { ArrowRight, ShieldCheck, BookOpen } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -13,12 +16,18 @@ interface PassportCoverProps {
 export const PassportCover: React.FC<PassportCoverProps> = ({ onOpenPassport }) => {
   const [isUnsealing, setIsUnsealing] = useState(false);
 
+  // Play the Happy Birthday cat audio automatically twice as soon as the home page loads
+  useEffect(() => {
+    const cleanup = triggerHomeAutoPlayCatSerenadeTwice();
+    return () => cleanup();
+  }, []);
+
   const handleUnseal = () => {
     if (isUnsealing) return;
     setIsUnsealing(true);
 
     // Play the Happy Birthday Cat Meow & Music-Box Serenade!
-    playHappyBirthdayCatSerenade();
+    playHappyBirthdayCatSerenade(1);
 
     // Champagne-gold & blush confetti burst
     confetti({
