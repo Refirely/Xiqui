@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { feature } from 'topojson-client';
 import worldData from 'world-atlas/countries-110m.json';
 import {
@@ -7,7 +7,18 @@ import {
   VisitedCountry,
   UnexploredDestination,
 } from '../data/passportData';
-import { Globe, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import {
+  Globe,
+  RotateCcw,
+  ZoomIn,
+  ZoomOut,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Move,
+  MapPin,
+} from 'lucide-react';
 
 interface WorldMapVectorProps {
   mode: 'visited54' | 'whereNext';
@@ -147,6 +158,10 @@ function geometryToSvgPath(geometry: any): string {
   return '';
 }
 
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
 export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
   mode,
   hasScratchedFirstCountry = true,
@@ -158,7 +173,27 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
 }) => {
   const [preset, setPreset] = useState<ViewportPreset>('world');
   const [zoomScale, setZoomScale] = useState<number>(1);
+  // panOffset is stored in SVG coordinate units relative to the current preset center
+  const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState<boolean>(false);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
+
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startClientX: number;
+    startClientY: number;
+    startPanX: number;
+    startPanY: number;
+    movedDistance: number;
+  }>({
+    active: false,
+    startClientX: 0,
+    startClientY: 0,
+    startPanX: 0,
+    startPanY: 0,
+    movedDistance: 0,
+  });
 
   const visitedByIsoNumeric = useMemo(() => {
     const map = new Map<string, VisitedCountry>();
@@ -203,26 +238,164 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
 
   const currentView = VIEWPORT_CONFIGS[preset];
 
-  // Compute dynamic viewBox based on zoomScale (1 = default, up to 2.8x zoom in)
-  const computedViewBox = useMemo(() => {
+  // Clamp a pan offset so the viewport always stays within the valid world map region
+  const clampPanOffset = (
+    rawX: number,
+    rawY: number,
+    targetPreset: ViewportPreset = preset,
+    targetZoom: number = zoomScale
+  ) => {
+    const [bx, by, bw, bh] = VIEWPORT_CONFIGS[targetPreset].box;
+    const nw = bw / targetZoom;
+    const nh = bh / targetZoom;
+    const baseNx = bx + (bw - nw) / 2;
+    const baseNy = by + (bh - nh) / 2;
+
+    // Allow panning across the full world map bounds [10..890] x [15..435]
+    const minNx = Math.min(10, bx);
+    const maxNx = Math.max(890 - nw, bx + bw - nw);
+    const minNy = Math.min(15, by);
+    const maxNy = Math.max(435 - nh, by + bh - nh);
+
+    const clampedNx = clamp(baseNx + rawX, minNx, maxNx);
+    const clampedNy = clamp(baseNy + rawY, minNy, maxNy);
+
+    return {
+      x: clampedNx - baseNx,
+      y: clampedNy - baseNy,
+    };
+  };
+
+  // Focus and center the map on a specific [lon, lat] coordinate
+  const focusOnCoordinates = (lon: number, lat: number, desiredZoom?: number) => {
+    const [targetSvgX, targetSvgY] = projectCoord(lon, lat);
+    const [bx, by, bw, bh] = VIEWPORT_CONFIGS[preset].box;
+    const nextZoom = desiredZoom ?? Math.max(zoomScale, 2.2);
+    const centerBaseX = bx + bw / 2;
+    const centerBaseY = by + bh / 2;
+    const desiredPanX = targetSvgX - centerBaseX;
+    const desiredPanY = targetSvgY - centerBaseY;
+    setZoomScale(nextZoom);
+    setPanOffset(clampPanOffset(desiredPanX, desiredPanY, preset, nextZoom));
+  };
+
+  // When selectedVisitedCode changes externally (e.g. clicking a country card in the grid below) and zoomed in, center on it
+  useEffect(() => {
+    if (mode === 'visited54' && selectedVisitedCode && zoomScale > 1.05) {
+      const found = VISITED_COUNTRIES.find((c) => c.code === selectedVisitedCode);
+      if (found) {
+        focusOnCoordinates(found.coordinates[0], found.coordinates[1], zoomScale);
+      }
+    }
+  }, [selectedVisitedCode]);
+
+  // Compute dynamic viewBox based on zoomScale + panOffset
+  const computedBoxValues = useMemo(() => {
     const [bx, by, bw, bh] = currentView.box;
     const nw = bw / zoomScale;
     const nh = bh / zoomScale;
-    const nx = bx + (bw - nw) / 2;
-    const ny = by + (bh - nh) / 2;
-    return `${nx.toFixed(1)} ${ny.toFixed(1)} ${nw.toFixed(1)} ${nh.toFixed(1)}`;
-  }, [currentView, zoomScale]);
+    const clamped = clampPanOffset(panOffset.x, panOffset.y, preset, zoomScale);
+    const nx = bx + (bw - nw) / 2 + clamped.x;
+    const ny = by + (bh - nh) / 2 + clamped.y;
+    return { nx, ny, nw, nh };
+  }, [currentView, zoomScale, panOffset, preset]);
 
-  const handleZoomIn = () => setZoomScale((z) => Math.min(2.8, Number((z * 1.3).toFixed(2))));
-  const handleZoomOut = () => setZoomScale((z) => Math.max(1, Number((z / 1.3).toFixed(2))));
+  const computedViewBox = `${computedBoxValues.nx.toFixed(1)} ${computedBoxValues.ny.toFixed(
+    1
+  )} ${computedBoxValues.nw.toFixed(1)} ${computedBoxValues.nh.toFixed(1)}`;
+
+  const handleZoomIn = () => {
+    const nextZoom = Math.min(4.0, Number((zoomScale * 1.35).toFixed(2)));
+    setZoomScale(nextZoom);
+    setPanOffset((prev) => clampPanOffset(prev.x, prev.y, preset, nextZoom));
+  };
+
+  const handleZoomOut = () => {
+    const nextZoom = Math.max(1, Number((zoomScale / 1.35).toFixed(2)));
+    setZoomScale(nextZoom);
+    if (nextZoom <= 1.02) {
+      setPanOffset({ x: 0, y: 0 });
+    } else {
+      setPanOffset((prev) => clampPanOffset(prev.x, prev.y, preset, nextZoom));
+    }
+  };
+
+  const handleNudgePan = (dxFactor: number, dyFactor: number) => {
+    const stepX = computedBoxValues.nw * 0.28 * dxFactor;
+    const stepY = computedBoxValues.nh * 0.28 * dyFactor;
+    setPanOffset((prev) =>
+      clampPanOffset(prev.x + stepX, prev.y + stepY, preset, zoomScale)
+    );
+  };
+
   const handleSelectPreset = (key: ViewportPreset) => {
     setPreset(key);
     setZoomScale(1);
+    setPanOffset({ x: 0, y: 0 });
   };
+
+  const handleResetView = () => {
+    setPreset('world');
+    setZoomScale(1);
+    setPanOffset({ x: 0, y: 0 });
+  };
+
+  // Pointer drag handlers for smooth mouse & touch panning
+  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    dragStateRef.current = {
+      active: true,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startPanX: panOffset.x,
+      startPanY: panOffset.y,
+      movedDistance: 0,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!dragStateRef.current.active || !svgRef.current) return;
+    const dxPx = e.clientX - dragStateRef.current.startClientX;
+    const dyPx = e.clientY - dragStateRef.current.startClientY;
+    const dist = Math.hypot(dxPx, dyPx);
+    dragStateRef.current.movedDistance = dist;
+
+    if (dist > 4) {
+      if (!isDragging) setIsDragging(true);
+      const rect = svgRef.current.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const svgPerPxX = computedBoxValues.nw / rect.width;
+        const svgPerPxY = computedBoxValues.nh / rect.height;
+        const nextPanX = dragStateRef.current.startPanX - dxPx * svgPerPxX;
+        const nextPanY = dragStateRef.current.startPanY - dyPx * svgPerPxY;
+        setPanOffset(clampPanOffset(nextPanX, nextPanY, preset, zoomScale));
+      }
+    }
+  };
+
+  const handlePointerUpOrCancel = () => {
+    dragStateRef.current.active = false;
+    if (isDragging) {
+      setTimeout(() => setIsDragging(false), 40);
+    }
+  };
+
+  const wasDraggedRecently = () => dragStateRef.current.movedDistance > 6;
+
+  // Sorted list of countries for the Quick Jump & Zoom selector
+  const sortedVisitedForJump = useMemo(
+    () => [...VISITED_COUNTRIES].sort((a, b) => a.name.localeCompare(b.name)),
+    []
+  );
+
+  const sortedUnexploredForJump = useMemo(
+    () => [...UNEXPLORED_DESTINATIONS].sort((a, b) => a.name.localeCompare(b.name)),
+    []
+  );
 
   return (
     <div className="bg-white border border-[#C5A059]/30 rounded-2xl overflow-hidden shadow-xs">
-      {/* Map Header & Region / Zoom Controls */}
+      {/* Map Header & Region / Zoom / Quick-Jump Controls */}
       <div className="px-4 py-3.5 sm:px-6 border-b border-[#EAE5DC] flex flex-wrap items-center justify-between gap-3 bg-[#FAF8F5]/70">
         <div className="flex items-center gap-2.5">
           <Globe className="w-4 h-4 text-[#C5A059] shrink-0" />
@@ -238,6 +411,50 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Quick-Jump & Center Country Dropdown so Xiqui can immediately fly to any specific country */}
+          <div className="relative flex items-center bg-white border border-[#C5A059]/45 rounded-xl px-2.5 py-1 min-h-[34px]">
+            <MapPin className="w-3.5 h-3.5 text-[#9A7432] mr-1.5 shrink-0" />
+            <select
+              aria-label="Jump and zoom to a specific country on the map"
+              value={mode === 'visited54' ? selectedVisitedCode || '' : ''}
+              onChange={(e) => {
+                const code = e.target.value;
+                if (!code) return;
+                if (mode === 'visited54') {
+                  const found = VISITED_COUNTRIES.find((c) => c.code === code);
+                  if (found) {
+                    focusOnCoordinates(found.coordinates[0], found.coordinates[1], 2.5);
+                    onSelectVisited?.(found);
+                  }
+                } else {
+                  const found = UNEXPLORED_DESTINATIONS.find((u) => u.code === code);
+                  if (found) {
+                    focusOnCoordinates(found.coordinates[0], found.coordinates[1], 2.2);
+                    onSelectUnexplored?.(found);
+                  }
+                }
+              }}
+              className="text-xs font-medium text-[#231F20] bg-transparent focus:outline-none cursor-pointer pr-1 max-w-[185px] sm:max-w-[220px]"
+            >
+              <option value="">
+                {mode === 'visited54'
+                  ? 'Jump & Zoom to Country (54)...'
+                  : 'Jump & Zoom to Country...'}
+              </option>
+              {mode === 'visited54'
+                ? sortedVisitedForJump.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.flag} {c.name}
+                    </option>
+                  ))
+                : sortedUnexploredForJump.map((u) => (
+                    <option key={u.code} value={u.code}>
+                      {u.flag} {u.name}
+                    </option>
+                  ))}
+            </select>
+          </div>
+
           {/* Zoom In / Zoom Out Buttons */}
           <div className="flex items-center gap-1 bg-white border border-[#EAE5DC] p-1 rounded-xl">
             <button
@@ -252,7 +469,7 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
             <button
               type="button"
               onClick={handleZoomOut}
-              disabled={zoomScale <= 1}
+              disabled={zoomScale <= 1 && panOffset.x === 0 && panOffset.y === 0}
               className="px-2.5 py-1 rounded-lg text-xs font-medium text-[#231F20] disabled:opacity-40 hover:bg-[#FAF3E3] transition-colors flex items-center gap-1 min-h-[32px] cursor-pointer"
               title="Zoom Out"
             >
@@ -262,7 +479,7 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
           </div>
 
           {/* Region Zoom Preset Controls */}
-          <div className="flex items-center gap-1 bg-[#EAE5DC]/70 p-1 rounded-xl">
+          <div className="flex flex-wrap items-center gap-1 bg-[#EAE5DC]/70 p-1 rounded-xl">
             {(Object.keys(VIEWPORT_CONFIGS) as ViewportPreset[]).map((key) => {
               const active = preset === key;
               return (
@@ -270,7 +487,7 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                   key={key}
                   type="button"
                   onClick={() => handleSelectPreset(key)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap shrink-0 min-h-[32px] cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap shrink-0 min-h-[34px] cursor-pointer ${
                     active
                       ? 'bg-white text-[#231F20] shadow-xs border border-[#C5A059]/40'
                       : 'text-[#6E6764] hover:text-[#231F20]'
@@ -284,11 +501,24 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
         </div>
       </div>
 
-      {/* Vector SVG Canvas */}
-      <div className="relative bg-[#F6F3EC] w-full aspect-[16/10] sm:aspect-[2/1] overflow-hidden select-none">
+      {/* Vector SVG Canvas with Drag-to-Pan & On-Screen Directional Pad */}
+      <div className="relative bg-[#F6F3EC] w-full aspect-[4/3] sm:aspect-[16/9] lg:aspect-[2/1] overflow-hidden select-none">
         <svg
+          ref={svgRef}
           viewBox={computedViewBox}
-          className="w-full h-full transition-all duration-300 ease-out"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUpOrCancel}
+          onPointerCancel={handlePointerUpOrCancel}
+          onPointerLeave={handlePointerUpOrCancel}
+          style={{ touchAction: 'none' }}
+          className={`w-full h-full ${
+            isDragging
+              ? 'cursor-grabbing'
+              : zoomScale > 1
+              ? 'cursor-grab transition-all duration-150 ease-out'
+              : 'transition-all duration-300 ease-out'
+          }`}
           aria-label="Interactive Luxury Travel World Map"
         >
           <defs>
@@ -343,13 +573,12 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
 
               let fill = '#EAE5DC';
               let stroke = '#FAF8F5';
-              let cursor = 'default';
+              let cursor = zoomScale > 1 ? 'grab' : 'default';
 
               if (visited) {
                 if (mode === 'visited54') {
                   cursor = 'pointer';
                   if (!hasScratchedFirstCountry && visited.code !== 'PRT') {
-                    // Before first scratch: shimmer foil waiting to be scratched!
                     fill = 'url(#unscratchedFoilFill)';
                   } else {
                     fill = isSelectedVisited ? '#9E782F' : 'url(#champagneGoldFill)';
@@ -359,7 +588,6 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                 }
               } else if (mode === 'whereNext' && unexplored) {
                 cursor = 'pointer';
-                // Stealth India Gatekeeper: Do NOT highlight India differently before it is unlocked!
                 if (isIndia && indiaUnlocked) {
                   fill = 'url(#champagneGoldFill)';
                 } else if (isDreamSelected) {
@@ -377,8 +605,8 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                   stroke={stroke}
                   strokeWidth={
                     feat.id === '356'
-                      ? currentView.strokeWidth * 1.1
-                      : currentView.strokeWidth
+                      ? (currentView.strokeWidth * 1.1) / Math.sqrt(zoomScale)
+                      : currentView.strokeWidth / Math.sqrt(zoomScale)
                   }
                   style={{ cursor }}
                   className="transition-colors duration-200 hover:opacity-90"
@@ -399,7 +627,15 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                   }}
                   onMouseLeave={() => setHoveredLabel(null)}
                   onClick={() => {
+                    if (wasDraggedRecently()) return;
                     if (mode === 'visited54' && visited && onSelectVisited) {
+                      if (zoomScale > 1.05) {
+                        focusOnCoordinates(
+                          visited.coordinates[0],
+                          visited.coordinates[1],
+                          zoomScale
+                        );
+                      }
                       onSelectVisited(visited);
                     } else if (mode === 'whereNext' && onSelectUnexplored) {
                       if (unexplored) {
@@ -432,7 +668,17 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                 <g
                   key={country.code}
                   className="cursor-pointer"
-                  onClick={() => onSelectVisited?.(country)}
+                  onClick={() => {
+                    if (wasDraggedRecently()) return;
+                    if (zoomScale > 1.05) {
+                      focusOnCoordinates(
+                        country.coordinates[0],
+                        country.coordinates[1],
+                        zoomScale
+                      );
+                    }
+                    onSelectVisited?.(country);
+                  }}
                   onMouseEnter={() =>
                     setHoveredLabel(
                       !hasScratchedFirstCountry
@@ -474,7 +720,7 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
               );
             })}
 
-          {/* Interactive Pins for Unexplored Destinations in Chapter III (Stealth: India looks identical to others until unlocked!) */}
+          {/* Interactive Pins for Unexplored Destinations in Chapter III */}
           {mode === 'whereNext' &&
             UNEXPLORED_DESTINATIONS.map((dest) => {
               const [cx, cy] = projectCoord(dest.coordinates[0], dest.coordinates[1]);
@@ -485,7 +731,10 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                 <g
                   key={dest.code}
                   className="cursor-pointer"
-                  onClick={() => onSelectUnexplored?.(dest)}
+                  onClick={() => {
+                    if (wasDraggedRecently()) return;
+                    onSelectUnexplored?.(dest);
+                  }}
                   onMouseEnter={() =>
                     setHoveredLabel(
                       `${dest.flag} ${dest.name} · Tap to Select for Your Next Chapter`
@@ -526,26 +775,81 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
             })}
         </svg>
 
+        {/* On-Screen Directional Pan D-Pad + Drag Hint (Shown when zoomed in or in regional view) */}
+        {(zoomScale > 1 || preset !== 'world') && (
+          <div className="absolute top-3 right-3 flex flex-col items-end gap-2">
+            <div className="bg-white/95 backdrop-blur-xs border border-[#C5A059]/50 rounded-2xl p-1.5 shadow-md flex flex-col items-center gap-1">
+              <button
+                type="button"
+                onClick={() => handleNudgePan(0, -1)}
+                className="w-7 h-7 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
+                title="Pan North / Up"
+                aria-label="Pan Map Up"
+              >
+                <ChevronUp className="w-4 h-4 text-[#9A7432]" />
+              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleNudgePan(-1, 0)}
+                  className="w-7 h-7 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
+                  title="Pan West / Left"
+                  aria-label="Pan Map Left"
+                >
+                  <ChevronLeft className="w-4 h-4 text-[#9A7432]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPanOffset({ x: 0, y: 0 })}
+                  className="w-7 h-7 rounded-lg bg-[#FAF3E3] hover:bg-[#E8D5B0] border border-[#C5A059]/50 flex items-center justify-center text-[#231F20] cursor-pointer"
+                  title="Re-center current view"
+                  aria-label="Center Map"
+                >
+                  <Move className="w-3.5 h-3.5 text-[#9A7432]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNudgePan(1, 0)}
+                  className="w-7 h-7 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
+                  title="Pan East / Right"
+                  aria-label="Pan Map Right"
+                >
+                  <ChevronRight className="w-4 h-4 text-[#9A7432]" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleNudgePan(0, 1)}
+                className="w-7 h-7 rounded-lg bg-[#FAF8F5] hover:bg-[#FAF3E3] border border-[#EAE5DC] flex items-center justify-center text-[#231F20] cursor-pointer"
+                title="Pan South / Down"
+                aria-label="Pan Map Down"
+              >
+                <ChevronDown className="w-4 h-4 text-[#9A7432]" />
+              </button>
+            </div>
+            <span className="bg-[#231F20]/85 text-[#FAF8F5] font-mono-stamp text-[10px] px-2.5 py-1 rounded-lg shadow-2xs pointer-events-none">
+              Drag map or use arrows to move
+            </span>
+          </div>
+        )}
+
         {/* Floating Tooltip / Status Caption */}
         <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
           <div className="bg-white/95 backdrop-blur-xs border border-[#C5A059]/40 px-3.5 py-1.5 rounded-xl shadow-xs text-xs text-[#231F20] font-medium">
             {hoveredLabel ||
               (mode === 'visited54'
                 ? hasScratchedFirstCountry
-                  ? 'Tap any gold country or use Zoom In / Out to inspect your 54 stamps, Xiqui'
-                  : '✨ Tap or scratch the FIRST country outside Portugal you visited (or your favorite country) on the map!'
+                  ? 'Drag to pan when zoomed in, use "Jump & Zoom to Country", or tap any gold country'
+                  : '✨ Tap or scratch the FIRST country outside Portugal you visited (or use Jump & Zoom above)!'
                 : indiaUnlocked
                 ? 'India VIP Visa Approved! Tap any unexplored country to choose up to 5 dream destinations'
                 : 'Tap any unexplored pin or country on the map to choose where you want to travel next')}
           </div>
 
-          {(preset !== 'world' || zoomScale > 1) && (
+          {(preset !== 'world' || zoomScale > 1 || panOffset.x !== 0 || panOffset.y !== 0) && (
             <button
               type="button"
-              onClick={() => {
-                setPreset('world');
-                setZoomScale(1);
-              }}
+              onClick={handleResetView}
               className="pointer-events-auto bg-[#231F20] text-[#FAF8F5] px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 shadow-xs hover:bg-[#3A3436] transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -563,7 +867,7 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
             <span>
               {mode === 'visited54' && !hasScratchedFirstCountry
                 ? 'Tap Any Visited Country on Map to Scratch & Reveal All 54 Flags'
-                : 'Your 54 Conquered Flags (Gold)'}
+                : 'Your 54 Conquered Flags (Gold) · Drag or Use Arrow Controls When Zoomed'}
             </span>
           </span>
           {mode === 'whereNext' && (

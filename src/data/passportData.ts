@@ -123,7 +123,7 @@ export const PASSPORT_BIO = {
   nickname: 'Xiqui',
   holderLine: 'Francisca Rito ("Xiqui" — You!)',
   portraitUrl: '/assets/aistudio/Xiqui2_e2fd4203.jpeg',
-  crestFUrl: '/assets/aistudio/Gemini_Generated_Image_bwmblbwmblbwmblb_42526705.jpeg',
+  crestFUrl: '/assets/aistudio/Gemini_Generated_Image_5szcch5szcch5szc_873dd69b.png',
   nationality: 'PORTUGUESA 🇵🇹 (República Portuguesa)',
   currentResidence: 'Shanghai, China 🇨🇳',
   giftedBy: 'Ganesh (Your Best Friend)',
