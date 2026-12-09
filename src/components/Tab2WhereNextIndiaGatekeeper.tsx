@@ -449,6 +449,28 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
           </div>
         </div>
 
+        {/* 3. Personal Message / Thank You Note for Ganesh */}
+        <div className="pt-2 border-t border-[#EAE5DC]">
+          <label className="block font-mono-stamp text-xs uppercase tracking-wider text-[#231F20] font-semibold mb-1.5">
+            3. YOUR PERSONAL MESSAGE / THANK YOU NOTE FOR GANESH:
+          </label>
+          <p className="text-xs text-[#6E6764] mb-2.5">
+            Leave a personal birthday thank-you message or note for Ganesh—it will be included directly in your PDF Passport Dossier and copied answers!
+          </p>
+          <textarea
+            rows={3}
+            maxLength={BLUEPRINT_LIMITS.NOTE_MAX}
+            value={journal.thankYouMessageForGanesh || ''}
+            onChange={(e) => {
+              onUpdateJournal({
+                thankYouMessageForGanesh: e.target.value.slice(0, BLUEPRINT_LIMITS.NOTE_MAX),
+              });
+            }}
+            placeholder="Write your personal message or thank you note for Ganesh here..."
+            className="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border-2 border-[#EAE5DC] text-sm text-[#231F20] placeholder:text-[#6E6764]/70 focus:outline-none focus:border-[#C5A059]"
+          />
+        </div>
+
         {/* Highlighted Final "Send Answers to Ganesh" CTA Bar */}
         <div className="pt-4 border-t border-[#EAE5DC] flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>

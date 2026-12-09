@@ -37,6 +37,7 @@ service cloud.firestore {
           'dreamDestinations',
           'birthday26Country',
           'birthday26Note',
+          'thankYouMessageForGanesh',
           'q1Country',
           'q1Note',
           'q2Country',
@@ -63,6 +64,7 @@ service cloud.firestore {
           'dreamDestinations',
           'birthday26Country',
           'birthday26Note',
+          'thankYouMessageForGanesh',
           'q1Country',
           'q1Note',
           'q2Country',
@@ -92,6 +94,7 @@ service cloud.firestore {
         && isValidDreamDestinations(data.dreamDestinations)
         && data.birthday26Country is string && data.birthday26Country.size() <= 100
         && data.birthday26Note is string && data.birthday26Note.size() <= 1000
+        && data.thankYouMessageForGanesh is string && data.thankYouMessageForGanesh.size() <= 1000
         && data.q1Country is string && data.q1Country.size() <= 60
         && data.q1Note is string && data.q1Note.size() <= 1000
         && data.q2Country is string && data.q2Country.size() <= 60
@@ -141,6 +144,7 @@ service cloud.firestore {
           'dreamDestinations',
           'birthday26Country',
           'birthday26Note',
+          'thankYouMessageForGanesh',
           'q1Country',
           'q1Note',
           'q2Country',

@@ -560,7 +560,29 @@ export function downloadPassportAnswersPdf(journal: PassportJournalState): void 
   );
   doc.setFont('helvetica', 'normal');
   doc.text(wishLines, margin, y);
-  y += wishLines.length * 5 + 8;
+  y += wishLines.length * 5 + 6;
+
+  // Personal Message / Thank You Note from Xiqui to Ganesh
+  const thankYouText = (journal.thankYouMessageForGanesh || '').trim();
+  const thankYouDisplay = thankYouText || '(No personal message entered)';
+  const thankYouLines = doc.splitTextToSize(thankYouDisplay, contentWidth - 8);
+  const thankYouBoxHeight = Math.max(18, thankYouLines.length * 5 + 12);
+
+  ensureSpace(thankYouBoxHeight + 8);
+  doc.setFillColor(253, 249, 240);
+  doc.setDrawColor(197, 160, 89);
+  doc.roundedRect(margin, y, contentWidth, thankYouBoxHeight, 2.5, 2.5, 'FD');
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(154, 116, 50);
+  doc.text("Xiqui's Personal Message / Thank You Note for Ganesh:", margin + 4, y + 6.5);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(35, 31, 32);
+  doc.text(thankYouLines, margin + 4, y + 12.5);
+  y += thankYouBoxHeight + 6;
 
   // Final Warm Birthday Blessing from Ganesh
   ensureSpace(28);

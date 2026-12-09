@@ -163,6 +163,9 @@ export default function App() {
       }`
     );
     lines.push(`26th Birthday Note for Ganesh: ${journal.birthday26Note || '(No note yet)'}`);
+    lines.push('------------------------------------------------------------');
+    lines.push('💌 XIQUI’S PERSONAL MESSAGE / THANK YOU NOTE FOR GANESH');
+    lines.push(journal.thankYouMessageForGanesh?.trim() || '(No personal message added yet)');
     lines.push('============================================================');
 
     return lines.join('\n');

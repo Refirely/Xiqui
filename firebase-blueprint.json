@@ -30,6 +30,11 @@
           "description": "Personal note for Xiqui's 26th birthday wish.",
           "maxLength": 1000
         },
+        "thankYouMessageForGanesh": {
+          "type": "string",
+          "description": "Personal message or thank you note from Xiqui to Ganesh.",
+          "maxLength": 1000
+        },
         "q1Country": { "type": "string", "maxLength": 60 },
         "q1Note": { "type": "string", "maxLength": 1000 },
         "q2Country": { "type": "string", "maxLength": 60 },
@@ -64,6 +69,7 @@
         "dreamDestinations",
         "birthday26Country",
         "birthday26Note",
+        "thankYouMessageForGanesh",
         "q1Country",
         "q1Note",
         "q2Country",

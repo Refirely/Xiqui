@@ -103,6 +103,7 @@ export interface PassportJournalState {
   dreamDestinations: string[];
   birthday26Country: string;
   birthday26Note: string;
+  thankYouMessageForGanesh: string;
   q1Country: string;
   q1Note: string;
   q2Country: string;
@@ -127,6 +128,7 @@ export const INITIAL_JOURNAL_STATE: PassportJournalState = {
   dreamDestinations: [],
   birthday26Country: '',
   birthday26Note: '',
+  thankYouMessageForGanesh: '',
   q1Country: '',
   q1Note: '',
   q2Country: '',
@@ -161,6 +163,7 @@ export function sanitizeJournalState(state: PassportJournalState): PassportJourn
     dreamDestinations: cleanDreams,
     birthday26Country: (state.birthday26Country || '').slice(0, BLUEPRINT_LIMITS.BIRTHDAY_COUNTRY_MAX),
     birthday26Note: cleanNote(state.birthday26Note),
+    thankYouMessageForGanesh: cleanNote(state.thankYouMessageForGanesh),
     q1Country: cleanCountry(state.q1Country),
     q1Note: cleanNote(state.q1Note),
     q2Country: cleanCountry(state.q2Country),
