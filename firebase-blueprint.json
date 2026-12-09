@@ -18,7 +18,7 @@
         },
         "dreamDestinations": {
           "type": "array",
-          "description": "Up to 3 selected dream destinations after unlocking India."
+          "description": "Up to 5 selected dream destinations after unlocking India."
         },
         "birthday26Country": {
           "type": "string",

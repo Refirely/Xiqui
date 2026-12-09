@@ -34,25 +34,51 @@
   background-position: 0 0, 12px 12px;
 }
 
-.passport-cover-leather {
-  background: linear-gradient(145deg, #FBF9F4 0%, #F3EDE0 55%, #EBE2D0 100%);
+/* Authentic Portuguese Burgundy / Bordeaux Passport Outer Leather */
+.portugal-passport-bordeaux {
+  background: linear-gradient(145deg, #651827 0%, #4E111D 52%, #380B14 100%);
   box-shadow:
-    0 24px 60px -15px rgba(35, 31, 32, 0.14),
-    0 4px 16px -2px rgba(197, 160, 89, 0.18),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
-    inset -3px 0 10px rgba(197, 160, 89, 0.15);
+    0 28px 65px -15px rgba(35, 31, 32, 0.38),
+    0 6px 20px -3px rgba(197, 160, 89, 0.25),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    inset -4px 0 12px rgba(0, 0, 0, 0.35);
 }
 
-.gold-foil-text {
-  background: linear-gradient(135deg, #9A7432 0%, #C5A059 35%, #E3C98B 50%, #C5A059 70%, #8C6625 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* Laminated Passport Identity Bio Page with Guilloché & Glossy Laminate Reflection */
+.passport-laminated-page {
+  position: relative;
+  background-color: #FCF9F2;
+  background-image:
+    repeating-radial-gradient(
+      circle at 15% 50%,
+      transparent 0,
+      transparent 9px,
+      rgba(197, 160, 89, 0.055) 10px,
+      transparent 11px
+    ),
+    repeating-radial-gradient(
+      circle at 85% 30%,
+      transparent 0,
+      transparent 12px,
+      rgba(217, 138, 124, 0.045) 13px,
+      transparent 14px
+    ),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(248, 242, 228, 0.92) 48%, rgba(255, 255, 255, 0.78) 52%, rgba(245, 238, 222, 0.95) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 10px 25px -5px rgba(35, 31, 32, 0.12);
 }
 
-.gold-foil-border {
-  border-color: #C5A059;
+.passport-laminated-sheen {
+  background: linear-gradient(
+    118deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.55) 36%,
+    rgba(197, 160, 89, 0.12) 42%,
+    transparent 56%
+  );
 }
 
 .gold-shimmer-button {
-  background: linear-gradient(135deg, #B38B40 0%, #C5A059 45%, #D8BA7A 60%, #B38B40 100%);
+  background: linear-gradient(135deg, #B38B40 0%, #C5A059 45%, #E3C98B 60%, #B38B40 100%);
 }

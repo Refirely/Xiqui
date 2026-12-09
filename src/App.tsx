@@ -23,25 +23,38 @@ import { PassportCover } from './components/PassportCover';
 import { Tab1StampsAndQuiz } from './components/Tab1StampsAndQuiz';
 import { Tab2WhereNextIndiaGatekeeper } from './components/Tab2WhereNextIndiaGatekeeper';
 import { Tab3PortugalMemories } from './components/Tab3PortugalMemories';
+import { GoldenCatCompanion } from './components/GoldenCatCompanion';
+import {
+  downloadPassportAnswersPdf,
+  playHappyBirthdayCatSerenade,
+  playCuteCatMeow,
+} from './lib/catAudioAndPdf';
 import {
   Cloud,
   Check,
   Share2,
   X,
-  Download,
+  FileDown,
+  Sparkles,
+  Volume2,
+  PartyPopper,
 } from 'lucide-react';
 
-type ActiveTab = 'tab1' | 'tab2' | 'tab3';
+type ActiveStep = 'stamps' | 'quiz' | 'portugal' | 'whereNext';
 
 export default function App() {
   const [isPassportOpen, setIsPassportOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('tab1');
+  const [activeStep, setActiveStep] = useState<ActiveStep>('stamps');
+  const [hasScratchedFirstCountry, setHasScratchedFirstCountry] = useState(false);
   const [journal, setJournal] = useState<PassportJournalState>(() => loadLocalJournal());
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [, setSyncStatus] = useState<'local' | 'syncing' | 'synced'>('local');
   const [copiedSuccess, setCopiedSuccess] = useState(false);
+  const [pdfSuccess, setPdfSuccess] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [hasDispatchedFinal, setHasDispatchedFinal] = useState(false);
+  const [validationToast, setValidationToast] = useState<string | null>(null);
   const saveTimeoutRef = useRef<number | null>(null);
 
   // Subscribe to Firebase Auth state and load cloud journal if authenticated
@@ -71,6 +84,12 @@ export default function App() {
     });
     return () => unsubscribe();
   }, []);
+
+  // Scroll to top smoothly whenever switching between the 4 steps
+  const handleSelectStep = (step: ActiveStep) => {
+    setActiveStep(step);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Update journal in state, save immediately to localStorage, and debounce Firestore save (>= 1s)
   const handleUpdateJournal = (patch: Partial<PassportJournalState>) => {
@@ -128,14 +147,14 @@ export default function App() {
     });
 
     lines.push('------------------------------------------------------------');
-    lines.push('🌏 CHAPTER II: NEXT STAMP & 26TH BIRTHDAY WISH');
+    lines.push('🌏 CHAPTER III: NEXT STAMP & 26TH BIRTHDAY WISH');
     lines.push(
       `India VIP Visa Status (Hosted by Ganesh): ${
         journal.indiaUnlocked ? '🇮🇳 INDIA VIP VISA APPROVED!' : 'Pending Stamp'
       }`
     );
     lines.push(
-      `Top 3 Dream Destinations: ${
+      `Top 5 Dream Destinations: ${
         dreamNames.length > 0 ? dreamNames.join(', ') : '(None selected yet)'
       }`
     );
@@ -150,7 +169,33 @@ export default function App() {
     return lines.join('\n');
   };
 
-  const handleSaveAndShareAnswers = async () => {
+  const openPassportDispatchModal = async () => {
+    // Check mandatory reflection notes and mandatory birthday wish note
+    const firstMissingQuestion = REFLECTION_QUESTIONS.find((q) => {
+      const noteVal = (journal[q.noteKey] || '').trim();
+      return !noteVal;
+    });
+
+    if (firstMissingQuestion) {
+      playCuteCatMeow(1.05);
+      setActiveStep('quiz');
+      setValidationToast(
+        `🐱 Meow! Before dispatching your passport to Ganesh, please finish your mandatory Personal Note on "${firstMissingQuestion.categoryLabel}" in Step 2 (Reflection Journal)!`
+      );
+      setTimeout(() => setValidationToast(null), 6000);
+      return;
+    }
+
+    if (!(journal.birthday26Note || '').trim()) {
+      playCuteCatMeow(1.1);
+      setActiveStep('whereNext');
+      setValidationToast(
+        '🐱 Purr-lease wait, Xiqui! Before sending your answers to Ganesh, write your mandatory 26th Birthday Wish & VIP Itinerary Note in Chapter III!'
+      );
+      setTimeout(() => setValidationToast(null), 6000);
+      return;
+    }
+
     saveLocalJournal(journal);
     if (authReady && user) {
       try {
@@ -168,20 +213,29 @@ export default function App() {
       setCopiedSuccess(true);
       setTimeout(() => setCopiedSuccess(false), 4000);
     } catch {
-      // Fallback modal will let her copy or download directly
+      // Modal allows direct copy or PDF download
     }
     setShowShareModal(true);
   };
 
-  const handleDownloadDossier = () => {
-    const reportText = formatPassportAnswersReport();
-    const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'Xiqui-25th-Birthday-Passport-Answers-For-Ganesh.txt';
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleDownloadPdfDossier = () => {
+    downloadPassportAnswersPdf(journal);
+    setPdfSuccess(true);
+    setHasDispatchedFinal(true);
+    playHappyBirthdayCatSerenade();
+    setTimeout(() => setPdfSuccess(false), 4500);
+  };
+
+  const handleCopyAnswersInModal = async () => {
+    try {
+      await navigator.clipboard.writeText(formatPassportAnswersReport());
+    } catch {
+      // ignore clipboard permissions error
+    }
+    setCopiedSuccess(true);
+    setHasDispatchedFinal(true);
+    playHappyBirthdayCatSerenade();
+    setTimeout(() => setCopiedSuccess(false), 4000);
   };
 
   const handleGoogleCloudSync = async () => {
@@ -202,34 +256,40 @@ export default function App() {
         <PassportCover onOpenPassport={() => setIsPassportOpen(true)} />
       ) : (
         <div className="min-h-screen linen-texture flex flex-col">
-          {/* Top Bar Contract: 3 Clean Zones separated by gap-8 */}
-          <header className="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#C5A059]/30 px-4 sm:px-8 py-3.5">
-            <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 sm:gap-8">
-              {/* Zone 1: Single-line Brand Wordmark */}
+          {/* Top Bar Contract: 3 Clean Zones separated by gap-6 */}
+          <header className="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#C5A059]/35 px-4 sm:px-8 py-3">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 sm:gap-6">
+              {/* Zone 1: Single-line Brand Wordmark with ornate gold F crest */}
               <button
                 type="button"
                 onClick={() => setIsPassportOpen(false)}
-                className="font-serif-luxury text-xl sm:text-2xl font-semibold tracking-tight text-[#231F20] whitespace-nowrap shrink-0 cursor-pointer hover:text-[#9A7432] transition-colors"
-                title="Return to Embossed Passport Cover"
+                className="flex items-center gap-2.5 font-serif-luxury text-lg sm:text-xl font-semibold tracking-tight text-[#231F20] whitespace-nowrap shrink-0 cursor-pointer hover:text-[#9A7432] transition-colors"
+                title="Return to Portuguese Passport Cover"
               >
-                Xiqui · XXV Birthday Passport
+                <img
+                  src={PASSPORT_BIO.crestFUrl}
+                  alt="F Crest"
+                  className="w-8 h-8 rounded-full object-cover border border-[#C5A059] shadow-2xs shrink-0"
+                />
+                <span>Xiqui · XXV Passport</span>
               </button>
 
-              {/* Zone 2: 3 Clean Tabs with Smooth Sliding Indicator (Desktop) */}
-              <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#6E6764]">
+              {/* Zone 2: 4 Sequential Steps with Smooth Sliding Indicator (Desktop) */}
+              <nav className="hidden lg:flex items-center gap-5 text-xs xl:text-sm font-medium text-[#6E6764]">
                 {(
                   [
-                    { id: 'tab1', label: '54 Stamps & Your Reflections' },
-                    { id: 'tab2', label: 'Next Chapter & Birthday Wish' },
-                    { id: 'tab3', label: 'Our Portugal Memories' },
+                    { id: 'stamps', label: '1. Your 54 Stamps' },
+                    { id: 'quiz', label: '2. Reflection Journal' },
+                    { id: 'portugal', label: '3. Chapter II: Portugal' },
+                    { id: 'whereNext', label: '4. Chapter III: Next Stamps' },
                   ] as const
                 ).map((tab) => {
-                  const isActive = activeTab === tab.id;
+                  const isActive = activeStep === tab.id;
                   return (
                     <button
                       key={tab.id}
                       type="button"
-                      onClick={() => setActiveTab(tab.id)}
+                      onClick={() => handleSelectStep(tab.id)}
                       className={`relative py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         isActive
                           ? 'text-[#231F20] font-semibold'
@@ -249,36 +309,63 @@ export default function App() {
                 })}
               </nav>
 
-              {/* Zone 3: 1 Primary Action Button */}
+              {/* Zone 3: 1 Highlighted Primary Action Button */}
               <div className="flex items-center shrink-0">
                 <button
                   type="button"
-                  onClick={handleSaveAndShareAnswers}
-                  className="px-4 py-2 rounded-xl bg-[#231F20] text-[#FAF8F5] text-xs font-medium hover:bg-[#3A3436] transition-colors whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer"
+                  onClick={openPassportDispatchModal}
+                  className="px-4 py-2 rounded-xl gold-shimmer-button text-[#231F20] text-xs font-bold shadow-sm border border-[#C5A059] whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer flex items-center gap-1.5"
                 >
-                  Send Answers to Ganesh
+                  <Sparkles className="w-3.5 h-3.5 text-[#7A581B]" />
+                  <span>Send Answers to Ganesh</span>
                 </button>
               </div>
             </div>
           </header>
 
-          {/* Mobile 3-Tab Segmented Switcher with Smooth Sliding Indicator */}
-          <div className="md:hidden px-4 pt-4">
-            <div className="bg-white border border-[#C5A059]/35 p-1 rounded-2xl grid grid-cols-3 gap-1 shadow-2xs">
+          {/* Friendly Validation Toast if Mandatory Note is Missing */}
+          <AnimatePresence>
+            {validationToast && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="max-w-4xl mx-auto mt-3 px-4 w-full"
+              >
+                <div className="bg-[#FDF4F2] border-2 border-[#D98A7C] rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3">
+                  <p className="text-xs sm:text-sm font-medium text-[#231F20]">
+                    {validationToast}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setValidationToast(null)}
+                    className="p-1 text-[#6E6764] hover:text-[#231F20] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Mobile & Tablet 4-Step Segmented Switcher */}
+          <div className="lg:hidden px-4 pt-3.5">
+            <div className="bg-white border border-[#C5A059]/40 p-1 rounded-2xl grid grid-cols-2 sm:grid-cols-4 gap-1 shadow-2xs">
               {(
                 [
-                  { id: 'tab1', shortLabel: '54 Stamps & Quiz' },
-                  { id: 'tab2', shortLabel: 'Next & India VIP' },
-                  { id: 'tab3', shortLabel: 'Portugal Memories' },
+                  { id: 'stamps', shortLabel: '1. 54 Stamps Map' },
+                  { id: 'quiz', shortLabel: '2. Reflections Quiz' },
+                  { id: 'portugal', shortLabel: '3. Ch. II: Portugal' },
+                  { id: 'whereNext', shortLabel: '4. Ch. III: Where Next' },
                 ] as const
               ).map((tab) => {
-                const isActive = activeTab === tab.id;
+                const isActive = activeStep === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`relative py-2.5 px-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap truncate min-h-[44px] ${
+                    onClick={() => handleSelectStep(tab.id)}
+                    className={`relative py-2 px-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap truncate min-h-[40px] cursor-pointer ${
                       isActive ? 'text-[#231F20] font-semibold' : 'text-[#6E6764]'
                     }`}
                   >
@@ -299,26 +386,43 @@ export default function App() {
           {/* Main Content Container */}
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10">
             <AnimatePresence mode="wait">
-              {activeTab === 'tab1' && (
+              {(activeStep === 'stamps' || activeStep === 'quiz') && (
                 <motion.div
-                  key="tab1"
+                  key={activeStep}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.22 }}
                 >
                   <Tab1StampsAndQuiz
+                    subStep={activeStep === 'stamps' ? 'stamps' : 'quiz'}
+                    hasScratchedFirstCountry={hasScratchedFirstCountry}
+                    onFirstCountryScratched={() => setHasScratchedFirstCountry(true)}
                     journal={journal}
                     onUpdateJournal={handleUpdateJournal}
-                    onTriggerSaveShare={handleSaveAndShareAnswers}
-                    copiedSuccess={copiedSuccess}
+                    onProceedToQuiz={() => handleSelectStep('quiz')}
+                    onProceedToChapter2={() => handleSelectStep('portugal')}
                   />
                 </motion.div>
               )}
 
-              {activeTab === 'tab2' && (
+              {activeStep === 'portugal' && (
                 <motion.div
-                  key="tab2"
+                  key="portugal"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  <Tab3PortugalMemories
+                    onProceedToChapter3={() => handleSelectStep('whereNext')}
+                  />
+                </motion.div>
+              )}
+
+              {activeStep === 'whereNext' && (
+                <motion.div
+                  key="whereNext"
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
@@ -327,28 +431,22 @@ export default function App() {
                   <Tab2WhereNextIndiaGatekeeper
                     journal={journal}
                     onUpdateJournal={handleUpdateJournal}
+                    onOpenFinalDispatch={openPassportDispatchModal}
                   />
-                </motion.div>
-              )}
-
-              {activeTab === 'tab3' && (
-                <motion.div
-                  key="tab3"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.22 }}
-                >
-                  <Tab3PortugalMemories />
                 </motion.div>
               )}
             </AnimatePresence>
           </main>
 
-          {/* Editorial Footer with Cloud Sync Option & Cover Return */}
+          {/* Editorial Footer with Cute Cat Companion, Cloud Sync Option & Cover Return */}
           <footer className="border-t border-[#EAE5DC] bg-white/80 px-4 sm:px-8 py-6 mt-12">
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6E6764]">
-              <div className="flex flex-wrap items-center gap-2 text-center sm:text-left">
+              <div className="flex flex-wrap items-center gap-2.5 text-center sm:text-left">
+                <img
+                  src={PASSPORT_BIO.crestFUrl}
+                  alt="F Crest"
+                  className="w-6 h-6 rounded-full object-cover border border-[#C5A059]"
+                />
                 <span className="font-serif-luxury text-sm font-semibold text-[#231F20]">
                   Gifted by Ganesh to Francisca &ldquo;Xiqui&rdquo; Rito
                 </span>
@@ -359,6 +457,15 @@ export default function App() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => playHappyBirthdayCatSerenade()}
+                  className="px-3.5 py-2 rounded-xl border border-[#C5A059]/50 bg-[#FAF3E3] text-xs font-medium text-[#231F20] hover:border-[#C5A059] transition-colors flex items-center gap-1.5 min-h-[38px] cursor-pointer"
+                >
+                  <Volume2 className="w-3.5 h-3.5 text-[#9A7432]" />
+                  <span>🐱 Play Cat Birthday Song</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={handleGoogleCloudSync}
@@ -377,40 +484,47 @@ export default function App() {
                   onClick={() => setIsPassportOpen(false)}
                   className="px-3.5 py-2 rounded-xl border border-[#EAE5DC] bg-white text-xs font-medium text-[#231F20] hover:border-[#C5A059] transition-colors min-h-[38px] cursor-pointer"
                 >
-                  View Embossed Cover
+                  View Portuguese Passport Cover
                 </button>
               </div>
             </div>
           </footer>
 
-          {/* Save & Share Passport Dossier Modal */}
+          {/* Save, Download .PDF & Final Birthday Blessing Modal */}
           <AnimatePresence>
             {showShareModal && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+                className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
               >
                 <motion.div
                   initial={{ scale: 0.95, y: 12 }}
                   animate={{ scale: 1, y: 0 }}
                   exit={{ scale: 0.95, y: 12 }}
-                  className="bg-white border-2 border-[#C5A059] rounded-2xl max-w-xl w-full p-6 sm:p-8 shadow-xl max-h-[88vh] flex flex-col"
+                  className="bg-white border-2 border-[#C5A059] rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl max-h-[92vh] overflow-y-auto flex flex-col"
                 >
                   <div className="flex items-start justify-between gap-4 border-b border-[#EAE5DC] pb-4 mb-4">
-                    <div>
-                      <p className="font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432]">
-                        YOUR PASSPORT DISPATCH FOR GANESH
-                      </p>
-                      <h3 className="font-serif-luxury text-2xl sm:text-3xl font-semibold text-[#231F20]">
-                        Your 25th Birthday Passport Answers, Xiqui
-                      </h3>
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={PASSPORT_BIO.crestFUrl}
+                        alt="Francisca F Crest"
+                        className="w-11 h-11 rounded-full object-cover border border-[#C5A059] shadow-xs shrink-0"
+                      />
+                      <div>
+                        <p className="font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432]">
+                          YOUR PASSPORT DISPATCH FOR GANESH
+                        </p>
+                        <h3 className="font-serif-luxury text-2xl sm:text-3xl font-semibold text-[#231F20]">
+                          Your 25th Birthday Passport Answers, Xiqui
+                        </h3>
+                      </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowShareModal(false)}
-                      className="p-2 text-[#6E6764] hover:text-[#231F20]"
+                      className="p-2 text-[#6E6764] hover:text-[#231F20] cursor-pointer"
                       aria-label="Close modal"
                     >
                       <X className="w-5 h-5" />
@@ -418,34 +532,32 @@ export default function App() {
                   </div>
 
                   <p className="text-xs sm:text-sm text-[#6E6764] mb-3">
-                    All your responses are saved! Copy your formatted passport answers below and send them straight to Ganesh on WhatsApp, WeChat, or iMessage:
+                    All your responses are saved! Download your official gold-bordered <strong>.PDF Passport Dossier</strong> or copy your answers below and send them straight to Ganesh on WhatsApp, WeChat, or iMessage:
                   </p>
 
                   <textarea
                     readOnly
                     value={formatPassportAnswersReport()}
-                    rows={10}
+                    rows={8}
                     className="w-full font-mono-stamp text-xs bg-[#FAF8F5] border border-[#EAE5DC] rounded-xl p-3.5 text-[#231F20] mb-5 focus:outline-none"
                   />
 
-                  <div className="flex flex-wrap items-center justify-end gap-3">
+                  <div className="flex flex-wrap items-center justify-end gap-3 mb-4">
                     <button
                       type="button"
-                      onClick={handleDownloadDossier}
-                      className="px-4 py-2.5 rounded-xl border border-[#EAE5DC] bg-[#FAF8F5] text-xs font-medium text-[#231F20] hover:border-[#C5A059] transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer"
+                      onClick={handleDownloadPdfDossier}
+                      className="px-5 py-3 rounded-xl border-2 border-[#C5A059] bg-[#FAF3E3] text-xs sm:text-sm font-bold text-[#231F20] hover:bg-[#F3E5C8] transition-colors flex items-center gap-2 min-h-[46px] cursor-pointer shadow-xs"
                     >
-                      <Download className="w-4 h-4 text-[#9A7432]" />
-                      <span>Download .TXT Dossier</span>
+                      <FileDown className="w-4 h-4 text-[#9A7432]" />
+                      <span>
+                        {pdfSuccess ? 'PDF Downloaded!' : 'Download Answers in .PDF'}
+                      </span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(formatPassportAnswersReport());
-                        setCopiedSuccess(true);
-                        setTimeout(() => setCopiedSuccess(false), 3500);
-                      }}
-                      className="px-5 py-2.5 rounded-xl gold-shimmer-button text-[#231F20] text-xs font-semibold flex items-center gap-2 min-h-[44px] cursor-pointer"
+                      onClick={handleCopyAnswersInModal}
+                      className="px-5 py-3 rounded-xl gold-shimmer-button text-[#231F20] text-xs sm:text-sm font-bold flex items-center gap-2 min-h-[46px] cursor-pointer shadow-sm"
                     >
                       {copiedSuccess ? (
                         <>
@@ -459,6 +571,35 @@ export default function App() {
                         </>
                       )}
                     </button>
+                  </div>
+
+                  {/* Celebratory Final 25th Birthday Blessing Card from Ganesh */}
+                  <div className="mt-2 bg-gradient-to-br from-[#FAF3E3] via-white to-[#FAF3E3] border-2 border-[#C5A059] rounded-2xl p-5 sm:p-6 shadow-md relative overflow-hidden">
+                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                      <GoldenCatCompanion
+                        mode="serenade"
+                        caption="Birthday Meow!"
+                      />
+                      <div className="text-center sm:text-left flex-1">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#231F20] text-[#E6C98A] font-mono-stamp text-[10px] uppercase tracking-widest mb-2">
+                          <PartyPopper className="w-3.5 h-3.5" />
+                          <span>
+                            {hasDispatchedFinal
+                              ? 'PASSPORT DISPATCHED · FINAL BIRTHDAY BLESSING'
+                              : 'A FINAL NOTE FROM YOUR BEST FRIEND GANESH'}
+                          </span>
+                        </div>
+                        <h4 className="font-serif-luxury text-xl sm:text-2xl font-semibold text-[#231F20] mb-1.5">
+                          Happy 25th Birthday Once Again, Xiqui (You)! 🥂🎂🇵🇹
+                        </h4>
+                        <p className="text-xs sm:text-sm text-[#4A4442] leading-relaxed">
+                          Thank you so much for taking the time to journey through your 25th Birthday Passport and filling in all your memories and stories! Wishing you the happiest, most magical day filled with love, laughter, fine jewelry, and zero economy middle seats.
+                        </p>
+                        <p className="text-xs sm:text-sm font-semibold text-[#7A1C24] mt-2">
+                          I’m looking forward to seeing you very soon and partying together to celebrate you properly! — With love, Ganesh 🥂✨🐾
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </motion.div>
               </motion.div>

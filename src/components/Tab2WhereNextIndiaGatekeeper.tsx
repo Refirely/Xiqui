@@ -8,40 +8,45 @@ import {
   UnexploredDestination,
 } from '../data/passportData';
 import { PassportJournalState, BLUEPRINT_LIMITS } from '../lib/firebase';
+import { playCuteCatMeow } from '../lib/catAudioAndPdf';
 import { WorldMapVector } from './WorldMapVector';
+import { GoldenCatCompanion } from './GoldenCatCompanion';
 import {
   ShieldAlert,
-  Lock,
-  Unlock,
   Sparkles,
   CheckCircle2,
   CalendarHeart,
   X,
+  Send,
+  AlertCircle,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface Tab2WhereNextProps {
   journal: PassportJournalState;
   onUpdateJournal: (patch: Partial<PassportJournalState>) => void;
+  onOpenFinalDispatch: () => void;
 }
 
 export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
   journal,
   onUpdateJournal,
+  onOpenFinalDispatch,
 }) => {
   const [rejectionIndex, setRejectionIndex] = useState(0);
   const [blockedModal, setBlockedModal] = useState<{
     attemptedCountry: string;
     message: string;
   } | null>(null);
+  const [wishValidationAlert, setWishValidationAlert] = useState<string | null>(null);
 
   const handleSelectDestination = (dest: UnexploredDestination) => {
     // Case 1: Clicking INDIA (IND)
     if (dest.isIndia || dest.code === 'IND') {
       if (!journal.indiaUnlocked) {
-        // Trigger champagne-gold and terracotta confetti celebration!
+        playCuteCatMeow(1.12);
         confetti({
-          particleCount: 95,
+          particleCount: 100,
           spread: 85,
           origin: { y: 0.55 },
           colors: ['#C5A059', '#D98A7C', '#E3C98B', '#231F20'],
@@ -56,8 +61,9 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
       return;
     }
 
-    // Case 2: Trying to click ANY unvisited country before India is unlocked!
+    // Case 2: Trying to click ANY unvisited country before India is selected!
     if (!journal.indiaUnlocked) {
+      playCuteCatMeow(0.88);
       const msg =
         INDIA_GATEKEEPER_MESSAGES[rejectionIndex % INDIA_GATEKEEPER_MESSAGES.length];
       setRejectionIndex((prev) => prev + 1);
@@ -68,7 +74,7 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
       return;
     }
 
-    // Case 3: India IS unlocked -> Toggle up to 3 dream destinations
+    // Case 3: India IS unlocked -> Toggle up to 5 dream destinations
     const currentList = journal.dreamDestinations || [];
     const exists = currentList.includes(dest.code);
     if (exists) {
@@ -76,19 +82,49 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
         dreamDestinations: currentList.filter((c) => c !== dest.code),
       });
     } else if (currentList.length < BLUEPRINT_LIMITS.DREAM_DESTINATIONS_MAX_ITEMS) {
+      playCuteCatMeow(1.05);
       onUpdateJournal({
         dreamDestinations: [...currentList, dest.code],
       });
     }
   };
 
+  const handleValidateAndSendToGanesh = () => {
+    if (!journal.indiaUnlocked) {
+      playCuteCatMeow(1.15);
+      setWishValidationAlert(
+        '🐱 Meow! Before sending your passport to Ganesh, tap your next destination on the map or cards above to unlock your Stamp #55 (hint: Ganesh is waiting to host you in India!)!'
+      );
+      return;
+    }
+
+    if (!journal.birthday26Country.trim()) {
+      playCuteCatMeow(1.15);
+      setWishValidationAlert(
+        '🐾 Paws right there, Xiqui! Please select where you want to wake up on your 26th birthday (December 10, 2027) in the selector below!'
+      );
+      return;
+    }
+
+    if (!journal.birthday26Note.trim()) {
+      playCuteCatMeow(1.15);
+      setWishValidationAlert(
+        '🥂 No skipping allowed, Xiqui! "YOUR BIRTHDAY WISH & VIP ITINERARY NOTE FOR GANESH" is mandatory—write your birthday wish in the box above before sending your answers to Ganesh!'
+      );
+      return;
+    }
+
+    setWishValidationAlert(null);
+    onOpenFinalDispatch();
+  };
+
   return (
     <div className="space-y-8">
-      {/* Header Prompt from Ganesh to Xiqui (You) */}
+      {/* Header Prompt from Ganesh to Xiqui (You) — Chapter III */}
       <div className="bg-white border border-[#C5A059]/35 rounded-2xl p-6 sm:p-8 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="max-w-2xl">
           <p className="font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432] mb-1.5">
-            CHAPTER II · YOUR UNEXPLORED TERRITORIES &amp; NEXT BIRTHDAY HORIZON
+            CHAPTER III · YOUR UNEXPLORED TERRITORIES &amp; NEXT BIRTHDAY HORIZON
           </p>
           <h2
             className="font-serif-luxury text-2xl sm:text-3xl md:text-4xl font-semibold text-[#231F20] leading-tight"
@@ -98,34 +134,21 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
           </h2>
           <p className="text-sm text-[#6E6764] mt-2 leading-relaxed">
             {journal.indiaUnlocked
-              ? 'Your India VIP Visa with Ganesh is approved! International airspace is now open for you—select up to 3 additional dream destinations below.'
-              : 'Tap any unexplored destination on the world map or destination cards below to request clearance for your Stamp #55.'}
+              ? 'Your India VIP Visa with Ganesh is approved! International airspace is now open for you—select up to 5 additional dream destinations below.'
+              : 'Tap any unexplored destination on the world map or destination cards below to choose where you want to travel next!'}
           </p>
         </div>
 
-        {/* Airspace Status Stamp */}
-        <div
-          className={`px-5 py-4 rounded-2xl border-2 shrink-0 flex items-center gap-3.5 ${
-            journal.indiaUnlocked
-              ? 'bg-[#FAF3E3] border-[#C5A059] text-[#231F20]'
-              : 'bg-[#FDF4F2] border-[#D98A7C] text-[#231F20]'
-          }`}
-        >
-          {journal.indiaUnlocked ? (
-            <Unlock className="w-6 h-6 text-[#9A7432] shrink-0" />
-          ) : (
-            <Lock className="w-6 h-6 text-[#D98A7C] shrink-0" />
-          )}
-          <div>
-            <p className="font-mono-stamp text-[10px] uppercase tracking-widest text-[#6E6764]">
-              GANESH’S VIP AIRSPACE GATEKEEPER
-            </p>
-            <p className="font-mono-stamp text-xs sm:text-sm font-bold">
-              {journal.indiaUnlocked
-                ? 'INDIA VIP STAMPED · ALL SKIES OPEN'
-                : 'GATEKEEPER ACTIVE · STAMP #55 PENDING'}
-            </p>
-          </div>
+        <div className="shrink-0">
+          <GoldenCatCompanion
+            mode="meow"
+            caption={
+              journal.indiaUnlocked
+                ? `Pick up to 5 dream stamps (${journal.dreamDestinations.length}/5)!`
+                : 'Pick any country below for Stamp #55!'
+            }
+            compact
+          />
         </div>
       </div>
 
@@ -156,19 +179,10 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <button
                       type="button"
-                      onClick={() =>
-                        handleSelectDestination(UNEXPLORED_DESTINATIONS[0])
-                      }
+                      onClick={() => setBlockedModal(null)}
                       className="px-4 py-2.5 rounded-xl gold-shimmer-button text-[#231F20] text-xs font-semibold shadow-xs hover:opacity-95 transition-opacity cursor-pointer min-h-[42px]"
                     >
-                      🇮🇳 Stamp Your INDIA VIP Visa with Ganesh Now
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBlockedModal(null)}
-                      className="px-3.5 py-2 rounded-xl border border-[#6E6764] text-xs text-[#EAE5DC] hover:bg-white/10 transition-colors min-h-[42px]"
-                    >
-                      Dismiss Notice
+                      Got It! Let Me Find That Country Below
                     </button>
                   </div>
                 </div>
@@ -177,7 +191,7 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
               <button
                 type="button"
                 onClick={() => setBlockedModal(null)}
-                className="p-2 text-[#EAE5DC] hover:text-white"
+                className="p-2 text-[#EAE5DC] hover:text-white cursor-pointer"
                 aria-label="Close passport control alert"
               >
                 <X className="w-4 h-4" />
@@ -187,7 +201,7 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Interactive World Map in "Where Next?" Mode */}
+      {/* Interactive World Map in "Where Next?" Mode (Stealth: India looks like all other unexplored countries until clicked!) */}
       <WorldMapVector
         mode="whereNext"
         indiaUnlocked={journal.indiaUnlocked}
@@ -195,7 +209,7 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
         onSelectUnexplored={handleSelectDestination}
       />
 
-      {/* Celebratory India VIP Visa Card (Revealed once India is stamped) */}
+      {/* Celebratory India VIP Visa Card (Revealed ONLY after she selects India!) */}
       <AnimatePresence>
         {journal.indiaUnlocked && (
           <motion.div
@@ -204,7 +218,6 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
             className="relative bg-white border-2 border-[#C5A059] rounded-2xl p-6 sm:p-8 shadow-md overflow-hidden"
           >
-            {/* Official Ink-Stamp Drop Badge */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#EAE5DC] pb-6 mb-6">
               <div>
                 <div className="inline-flex items-center gap-2 font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432] mb-2">
@@ -217,7 +230,6 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
                 <p className="text-sm text-[#6E6764] mt-1">{INDIA_VIP_CARD.subtitle}</p>
               </div>
 
-              {/* Ink Stamp Emblem */}
               <motion.div
                 initial={{ scale: 1.7, rotate: -15, opacity: 0 }}
                 animate={{ scale: 1, rotate: -6, opacity: 1 }}
@@ -233,7 +245,6 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
               </motion.div>
             </div>
 
-            {/* 4 Luxury India Highlights */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {INDIA_VIP_CARD.highlights.map((item) => (
                 <div
@@ -256,7 +267,7 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Unexplored Territory Destination Cards Grid */}
+      {/* Unexplored Territory Destination Cards Grid (Stealth: India is NOT highlighted before selection!) */}
       <div className="bg-white border border-[#EAE5DC] rounded-2xl p-6 sm:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div>
@@ -265,13 +276,13 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
             </h3>
             <p className="text-xs text-[#6E6764] mt-0.5">
               {journal.indiaUnlocked
-                ? `Select up to 3 dream destinations to pair with your India VIP stamp (${journal.dreamDestinations.length}/3 selected).`
-                : 'Try tapping any destination below—remember that Ganesh’s VIP Passport Control has strict priorities!'}
+                ? `Select up to 5 dream destinations to pair with your India VIP stamp (${journal.dreamDestinations.length}/5 selected).`
+                : 'Choose any destination below that excites you most for your next adventure from Shanghai!'}
             </p>
           </div>
           {journal.indiaUnlocked && (
             <span className="font-mono-stamp text-xs text-[#9A7432] font-semibold">
-              {journal.dreamDestinations.length} / 3 DREAM STAMPS CHOSEN
+              {journal.dreamDestinations.length} / 5 DREAM STAMPS CHOSEN
             </span>
           )}
         </div>
@@ -281,20 +292,20 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
             const isIndia = Boolean(dest.isIndia);
             const isSelected = journal.dreamDestinations.includes(dest.code);
 
+            // Before India is unlocked, style EVERY country identically so there is zero spoiler!
+            const cardClasses =
+              isIndia && journal.indiaUnlocked
+                ? 'bg-[#FAF3E3] border-2 border-[#C5A059] shadow-xs'
+                : isSelected
+                ? 'bg-[#231F20] text-[#FAF8F5] border-[#231F20] shadow-xs'
+                : 'bg-[#FAF8F5] border-[#EAE5DC] hover:border-[#C5A059]/60 hover:bg-white';
+
             return (
               <button
                 key={dest.code}
                 type="button"
                 onClick={() => handleSelectDestination(dest)}
-                className={`text-left p-5 rounded-2xl border transition-all flex flex-col justify-between gap-3 cursor-pointer ${
-                  isIndia
-                    ? journal.indiaUnlocked
-                      ? 'bg-[#FAF3E3] border-2 border-[#C5A059] shadow-xs'
-                      : 'bg-[#FDF4F2] border-2 border-[#D98A7C] hover:shadow-md'
-                    : isSelected
-                    ? 'bg-[#231F20] text-[#FAF8F5] border-[#231F20] shadow-xs'
-                    : 'bg-[#FAF8F5] border-[#EAE5DC] hover:border-[#C5A059]/60 hover:bg-white'
-                }`}
+                className={`text-left p-5 rounded-2xl border transition-all flex flex-col justify-between gap-3 cursor-pointer ${cardClasses}`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
@@ -318,12 +329,10 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
                       </div>
                     </div>
 
-                    {isIndia ? (
+                    {isIndia && journal.indiaUnlocked ? (
                       <span className="font-mono-stamp text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg bg-[#231F20] text-[#E3C98B]">
-                        {journal.indiaUnlocked ? 'VIP STAMPED' : 'STAMP FIRST'}
+                        VIP STAMPED
                       </span>
-                    ) : !journal.indiaUnlocked ? (
-                      <Lock className="w-4 h-4 text-[#6E6764] shrink-0" />
                     ) : isSelected ? (
                       <CheckCircle2 className="w-5 h-5 text-[#E3C98B] shrink-0" />
                     ) : null}
@@ -340,15 +349,11 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
 
                 <div className="pt-2 border-t border-current/10 flex items-center justify-between text-[11px] font-mono-stamp">
                   <span>
-                    {isIndia
-                      ? journal.indiaUnlocked
-                        ? '✓ Official Stamp #55 with Ganesh'
-                        : 'Tap to Unlock VIP Visa with Ganesh'
-                      : !journal.indiaUnlocked
-                      ? 'Requires India Clearance'
+                    {isIndia && journal.indiaUnlocked
+                      ? '✓ Official Stamp #55 with Ganesh'
                       : isSelected
-                      ? '✓ Added to Your Next Chapter'
-                      : 'Tap to Add Dream Stamp'}
+                      ? '✓ Added to Your Top 5 Next Stamps'
+                      : 'Tap to Select Destination'}
                   </span>
                 </div>
               </button>
@@ -357,35 +362,55 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
         </div>
       </div>
 
-      {/* 26th Birthday Wish Selector */}
-      <div className="bg-white border-2 border-[#C5A059]/45 rounded-2xl p-6 sm:p-8 shadow-xs">
-        <div className="flex items-center gap-2 font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432] mb-2">
-          <CalendarHeart className="w-4 h-4 text-[#D98A7C]" />
-          <span>YOUR 26TH BIRTHDAY WISH · DECEMBER 10, 2027</span>
+      {/* Mandatory 26th Birthday Wish Selector & Note */}
+      <div className="bg-white border-2 border-[#C5A059] rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+        <div>
+          <div className="flex items-center gap-2 font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432] mb-2">
+            <CalendarHeart className="w-4 h-4 text-[#D98A7C]" />
+            <span>YOUR 26TH BIRTHDAY WISH · DECEMBER 10, 2027 (MANDATORY *)</span>
+          </div>
+          <h3 className="font-serif-luxury text-2xl sm:text-3xl font-semibold text-[#231F20] mb-1">
+            Where do you (Xiqui) want to wake up on December 10, 2027?
+          </h3>
+          <p className="text-xs sm:text-sm text-[#6E6764]">
+            Both your 26th birthday wake-up destination and your personal birthday wish note for Ganesh are required before sending your completed passport!
+          </p>
         </div>
-        <h3 className="font-serif-luxury text-2xl sm:text-3xl font-semibold text-[#231F20] mb-2">
-          Where do you (Xiqui) want to wake up on December 10, 2027?
-        </h3>
-        <p className="text-xs sm:text-sm text-[#6E6764] mb-6">
-          Lock in your official 26th birthday wish so I (Ganesh) know exactly what you’re manifesting next!
-        </p>
+
+        {/* Friendly Validation Alert if Mandatory Birthday Wish Note is Empty */}
+        <AnimatePresence>
+          {wishValidationAlert && (
+            <motion.div
+              initial={{ opacity: 0, y: -8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.98 }}
+              className="bg-[#FDF4F2] border-2 border-[#D98A7C] rounded-2xl p-4 sm:p-5 flex items-start gap-3.5"
+            >
+              <AlertCircle className="w-5 h-5 text-[#5C1624] shrink-0 mt-0.5" />
+              <p className="font-serif-luxury text-lg sm:text-xl font-semibold text-[#231F20] leading-snug">
+                {wishValidationAlert}
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <label className="block font-mono-stamp text-xs uppercase tracking-wider text-[#6E6764] mb-2">
-              YOUR 26TH BIRTHDAY WAKE-UP DESTINATION:
+            <label className="block font-mono-stamp text-xs uppercase tracking-wider text-[#231F20] font-semibold mb-2">
+              1. YOUR 26TH BIRTHDAY WAKE-UP DESTINATION (REQUIRED *):
             </label>
             <select
               value={journal.birthday26Country}
-              onChange={(e) =>
+              onChange={(e) => {
+                if (wishValidationAlert) setWishValidationAlert(null);
                 onUpdateJournal({
                   birthday26Country: e.target.value.slice(
                     0,
                     BLUEPRINT_LIMITS.BIRTHDAY_COUNTRY_MAX
                   ),
-                })
-              }
-              className="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC] text-sm font-medium text-[#231F20] focus:outline-none focus:border-[#C5A059] min-h-[48px]"
+                });
+              }}
+              className="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border-2 border-[#EAE5DC] text-sm font-medium text-[#231F20] focus:outline-none focus:border-[#C5A059] min-h-[48px]"
             >
               <option value="">Choose your December 10, 2027 destination...</option>
               <option value="🇮🇳 India (VIP Royal Tour Hosted by Ganesh)">
@@ -405,22 +430,44 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
           </div>
 
           <div>
-            <label className="block font-mono-stamp text-xs uppercase tracking-wider text-[#6E6764] mb-2">
-              YOUR BIRTHDAY WISH &amp; VIP ITINERARY NOTE FOR GANESH:
+            <label className="block font-mono-stamp text-xs uppercase tracking-wider text-[#231F20] font-semibold mb-2">
+              2. YOUR BIRTHDAY WISH &amp; VIP ITINERARY NOTE FOR GANESH (REQUIRED *):
             </label>
             <input
               type="text"
               maxLength={BLUEPRINT_LIMITS.NOTE_MAX}
               value={journal.birthday26Note}
-              onChange={(e) =>
+              onChange={(e) => {
+                if (wishValidationAlert) setWishValidationAlert(null);
                 onUpdateJournal({
                   birthday26Note: e.target.value.slice(0, BLUEPRINT_LIMITS.NOTE_MAX),
-                })
-              }
-              placeholder="Champagne breakfast view, jewelry shopping stop, or who’s invited..."
-              className="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC] text-sm text-[#231F20] placeholder:text-[#6E6764]/70 focus:outline-none focus:border-[#C5A059] min-h-[48px]"
+                });
+              }}
+              placeholder="Write your mandatory birthday wish & itinerary note for Ganesh..."
+              className="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border-2 border-[#EAE5DC] text-sm text-[#231F20] placeholder:text-[#6E6764]/70 focus:outline-none focus:border-[#C5A059] min-h-[48px]"
             />
           </div>
+        </div>
+
+        {/* Highlighted Final "Send Answers to Ganesh" CTA Bar */}
+        <div className="pt-4 border-t border-[#EAE5DC] flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <p className="font-serif-luxury text-xl font-semibold text-[#231F20]">
+              Ready to seal your 25th Birthday Passport for Ganesh?
+            </p>
+            <p className="text-xs text-[#6E6764]">
+              Click the golden button to generate your official PDF Passport Dossier &amp; copy your answers for Ganesh!
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleValidateAndSendToGanesh}
+            className="w-full sm:w-auto px-8 py-4 rounded-2xl gold-shimmer-button text-[#231F20] font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer border border-[#8C6625]/40"
+          >
+            <Send className="w-4 h-4 text-[#231F20]" />
+            <span>Send Answers to Ganesh</span>
+          </button>
         </div>
       </div>
     </div>

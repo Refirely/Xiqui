@@ -1,20 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { PORTUGAL_MEMORIES, PASSPORT_BIO, PortugalMemoryCard } from '../data/passportData';
-import { MapPin, Sparkles, Eye, RotateCcw, Camera } from 'lucide-react';
+import { playCuteCatMeow } from '../lib/catAudioAndPdf';
+import { GoldenCatCompanion } from './GoldenCatCompanion';
+import { MapPin, Camera, ArrowRight, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface GoldScratchCardProps {
   memory: PortugalMemoryCard;
-  forceRevealed: boolean;
-  resetSignal: number;
   onCardRevealed: (id: string) => void;
 }
 
 const GoldScratchCard: React.FC<GoldScratchCardProps> = ({
   memory,
-  forceRevealed,
-  resetSignal,
   onCardRevealed,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -23,17 +21,8 @@ const GoldScratchCard: React.FC<GoldScratchCardProps> = ({
   const [isRevealed, setIsRevealed] = useState(false);
   const [imageError, setImageError] = useState(false);
 
+  // Paint realistic champagne-gold foil onto the canvas on mount
   useEffect(() => {
-    if (forceRevealed) {
-      setIsRevealed(true);
-    }
-  }, [forceRevealed]);
-
-  // Paint realistic champagne-gold foil onto the canvas whenever resetSignal changes
-  useEffect(() => {
-    if (forceRevealed) return;
-    setIsRevealed(false);
-
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas || !container) return;
@@ -87,8 +76,8 @@ const GoldScratchCard: React.FC<GoldScratchCardProps> = ({
 
     ctx.font = '10px "Space Mono", monospace';
     ctx.fillStyle = 'rgba(35, 31, 32, 0.72)';
-    ctx.fillText('RUB GOLD FOIL WITH FINGER OR CURSOR TO UNSEAL', width / 2, height / 2 + 34);
-  }, [memory, resetSignal, forceRevealed]);
+    ctx.fillText('SCRATCH GOLD FOIL WITH YOUR FINGER OR CURSOR', width / 2, height / 2 + 34);
+  }, [memory]);
 
   const checkScratchedPercentage = () => {
     const canvas = canvasRef.current;
@@ -101,7 +90,6 @@ const GoldScratchCard: React.FC<GoldScratchCardProps> = ({
     let transparentPixels = 0;
     let totalSampled = 0;
 
-    // Sample every 16th pixel for fast 60fps mobile performance
     for (let i = 3; i < imageData.length; i += 64) {
       totalSampled++;
       if (imageData[i] < 128) {
@@ -113,8 +101,9 @@ const GoldScratchCard: React.FC<GoldScratchCardProps> = ({
     if (ratio > 0.45) {
       setIsRevealed(true);
       onCardRevealed(memory.id);
+      playCuteCatMeow(1.06);
       confetti({
-        particleCount: 30,
+        particleCount: 35,
         spread: 55,
         origin: { y: 0.7 },
         colors: ['#C5A059', '#E3C98B', '#D98A7C'],
@@ -167,7 +156,6 @@ const GoldScratchCard: React.FC<GoldScratchCardProps> = ({
         ref={containerRef}
         className="relative w-full aspect-[4/3] bg-[#F3EDE0] overflow-hidden select-none"
       >
-        {/* High-Resolution Portugal Photo with Resilient Luxury Fallback */}
         {!imageError ? (
           <img
             src={memory.photoUrl}
@@ -228,60 +216,34 @@ const GoldScratchCard: React.FC<GoldScratchCardProps> = ({
           </h4>
 
           <p className="text-xs sm:text-sm text-[#6E6764] leading-relaxed">
-            {memory.caption}
+            {isRevealed
+              ? memory.caption
+              : 'Scratch away the champagne-gold foil above with your finger or cursor to unseal this Portugal memory with Ganesh!'}
           </p>
         </div>
 
         <div className="mt-4 pt-3 border-t border-[#EAE5DC] flex items-center justify-between">
-          <span className="font-mono-stamp text-[10px] uppercase tracking-widest text-[#6E6764]">
-            {isRevealed ? '✓ MEMORY UNSEALED' : 'SCRATCH GOLD FOIL ABOVE'}
+          <span className="font-mono-stamp text-[10px] uppercase tracking-widest text-[#9A7432]">
+            {isRevealed ? '✓ PORTUGAL MEMORY UNSEALED' : '✨ RUB GOLD FOIL ABOVE TO REVEAL'}
           </span>
-          {!isRevealed && (
-            <button
-              type="button"
-              onClick={() => {
-                setIsRevealed(true);
-                onCardRevealed(memory.id);
-              }}
-              className="font-mono-stamp text-[11px] text-[#9A7432] hover:text-[#231F20] underline cursor-pointer"
-            >
-              Tap to Quick-Unseal
-            </button>
-          )}
         </div>
       </div>
     </motion.div>
   );
 };
 
-export const Tab3PortugalMemories: React.FC = () => {
-  const [forceRevealedAll, setForceRevealedAll] = useState(false);
-  const [resetSignal, setResetSignal] = useState(0);
+interface Tab3PortugalMemoriesProps {
+  onProceedToChapter3: () => void;
+}
+
+export const Tab3PortugalMemories: React.FC<Tab3PortugalMemoriesProps> = ({
+  onProceedToChapter3,
+}) => {
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
 
   const handleCardRevealed = (id: string) => {
     setRevealedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   };
-
-  const handleToggleAll = () => {
-    if (forceRevealedAll || revealedIds.length === PORTUGAL_MEMORIES.length) {
-      setForceRevealedAll(false);
-      setRevealedIds([]);
-      setResetSignal((s) => s + 1);
-    } else {
-      setForceRevealedAll(true);
-      setRevealedIds(PORTUGAL_MEMORIES.map((m) => m.id));
-      confetti({
-        particleCount: 60,
-        spread: 75,
-        origin: { y: 0.6 },
-        colors: ['#C5A059', '#E3C98B', '#D98A7C'],
-      });
-    }
-  };
-
-  const allUnsealed =
-    forceRevealedAll || revealedIds.length === PORTUGAL_MEMORIES.length;
 
   return (
     <div className="space-y-8">
@@ -289,9 +251,14 @@ export const Tab3PortugalMemories: React.FC = () => {
       <div className="bg-white border border-[#C5A059]/35 rounded-2xl p-6 sm:p-8 shadow-xs">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-3">
-            <p className="font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432]">
-              CHAPTER III · FLAG #01 &amp; OUR HOME BASE ARCHIVE
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432]">
+                CHAPTER II · FLAG #01 &amp; OUR HOME BASE ARCHIVE
+              </p>
+              <span className="font-mono-stamp text-xs font-bold text-[#5C1624]">
+                {revealedIds.length} / {PORTUGAL_MEMORIES.length} MEMORIES SCRATCHED
+              </span>
+            </div>
             <h2
               className="font-serif-luxury text-3xl sm:text-4xl font-semibold text-[#231F20] leading-tight"
               style={{ textWrap: 'balance' }}
@@ -313,21 +280,18 @@ export const Tab3PortugalMemories: React.FC = () => {
           </div>
 
           {/* Minimalist Illustrated Vector Map Outline of Portugal */}
-          <div className="lg:col-span-4 bg-[#FAF8F5] border border-[#C5A059]/40 rounded-2xl p-4 flex items-center justify-center">
+          <div className="lg:col-span-4 bg-[#FAF8F5] border border-[#C5A059]/40 rounded-2xl p-4 flex flex-col items-center justify-center gap-2">
             <svg
               viewBox="0 0 220 310"
-              className="w-44 h-60"
+              className="w-40 h-56"
               aria-label="Illustrated map outline of Portugal highlighting Lisbon, Sintra, Cascais, and Arrábida"
             >
-              {/* Stylized Iberian Coastline Silhouette of Portugal */}
               <path
                 d="M78,18 L138,18 L148,45 L140,78 L146,115 L136,158 L142,195 L125,235 L118,282 L68,288 L62,255 L74,225 L54,205 L52,186 L66,172 L56,142 L68,95 L72,52 Z"
                 fill="#F3EDE0"
                 stroke="#C5A059"
                 strokeWidth="2"
               />
-
-              {/* Tagus River Line */}
               <path
                 d="M54,195 Q95,182 138,162"
                 fill="none"
@@ -335,8 +299,6 @@ export const Tab3PortugalMemories: React.FC = () => {
                 strokeWidth="1.2"
                 strokeDasharray="3 2"
               />
-
-              {/* Sintra Pin */}
               <circle cx="54" cy="184" r="4" fill="#9A7432" />
               <text
                 x="63"
@@ -347,8 +309,6 @@ export const Tab3PortugalMemories: React.FC = () => {
               >
                 SINTRA
               </text>
-
-              {/* Cascais Pin */}
               <circle cx="51" cy="193" r="4" fill="#D98A7C" />
               <text
                 x="10"
@@ -359,8 +319,6 @@ export const Tab3PortugalMemories: React.FC = () => {
               >
                 CASCAIS
               </text>
-
-              {/* Lisboa Highlight Beacon */}
               <circle cx="64" cy="195" r="8" fill="rgba(197, 160, 89, 0.28)" />
               <circle cx="64" cy="195" r="4.5" fill="#231F20" />
               <text
@@ -373,8 +331,6 @@ export const Tab3PortugalMemories: React.FC = () => {
               >
                 LISBOA ★
               </text>
-
-              {/* Arrábida / Comporta Pin */}
               <circle cx="71" cy="214" r="4" fill="#C5A059" />
               <text
                 x="80"
@@ -390,46 +346,42 @@ export const Tab3PortugalMemories: React.FC = () => {
         </div>
       </div>
 
-      {/* 6 Interactive Champagne-Gold Scratch-Off Photo Cards */}
+      {/* 6 Interactive Champagne-Gold Scratch-Off Photo Cards (No "Reveal All" shortcut so she enjoys scratching!) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {PORTUGAL_MEMORIES.map((memory) => (
           <GoldScratchCard
             key={memory.id}
             memory={memory}
-            forceRevealed={forceRevealedAll}
-            resetSignal={resetSignal}
             onCardRevealed={handleCardRevealed}
           />
         ))}
       </div>
 
-      {/* Bottom Reveal All Memories Toggle Bar */}
-      <div className="bg-white border border-[#EAE5DC] rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="text-center sm:text-left">
-          <p className="font-serif-luxury text-lg font-semibold text-[#231F20]">
-            Want to admire all 6 Portugal memories at once?
-          </p>
-          <p className="text-xs text-[#6E6764]">
-            Scratch each gold-foil card above with your finger, or use the quick toggle to reveal or re-seal the foil.
-          </p>
+      {/* Sequential Footer Bar to Proceed to Chapter III */}
+      <div className="bg-white border-2 border-[#C5A059] rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+        <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+          <GoldenCatCompanion
+            mode="meow"
+            caption="Scratch each card above with your finger!"
+            compact
+          />
+          <div>
+            <p className="font-serif-luxury text-xl font-semibold text-[#231F20]">
+              Ready for Chapter III: Your Next Stamps &amp; 26th Birthday Wish?
+            </p>
+            <p className="text-xs text-[#6E6764]">
+              Take your time scratching all 6 gold-foil memories above, then continue to Chapter III whenever you’re ready!
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
-          onClick={handleToggleAll}
-          className="px-5 py-3 rounded-xl bg-[#231F20] text-[#FAF8F5] text-xs font-medium hover:bg-[#3A3436] transition-colors flex items-center gap-2 min-h-[44px] whitespace-nowrap shrink-0 cursor-pointer"
+          onClick={onProceedToChapter3}
+          className="px-6 py-3.5 rounded-xl gold-shimmer-button text-[#231F20] text-sm font-semibold shadow-sm hover:shadow-md transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer min-h-[48px]"
         >
-          {allUnsealed ? (
-            <>
-              <RotateCcw className="w-4 h-4 text-[#E3C98B]" />
-              <span>Re-Seal Gold Foil Cards</span>
-            </>
-          ) : (
-            <>
-              <Eye className="w-4 h-4 text-[#E3C98B]" />
-              <span>Reveal All Memories</span>
-            </>
-          )}
+          <span>Continue to Chapter III: Where Next?</span>
+          <ArrowRight className="w-4 h-4" />
         </button>
       </div>
     </div>
