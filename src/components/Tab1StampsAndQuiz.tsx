@@ -29,7 +29,7 @@ interface Tab1StampsAndQuizProps {
   journal: PassportJournalState;
   onUpdateJournal: (patch: Partial<PassportJournalState>) => void;
   onProceedToQuiz: () => void;
-  onProceedToChapter2: () => void;
+  onProceedToChapter3: () => void;
 }
 
 const FUNNY_MANDATORY_NOTE_ALERTS = [
@@ -46,7 +46,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
   journal,
   onUpdateJournal,
   onProceedToQuiz,
-  onProceedToChapter2,
+  onProceedToChapter3,
 }) => {
   const [selectedCountry, setSelectedCountry] = useState<VisitedCountry>(VISITED_COUNTRIES[0]);
   const [regionFilter, setRegionFilter] = useState<
@@ -162,12 +162,12 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
         origin: { y: 0.65 },
         colors: ['#C5A059', '#E3C98B', '#D98A7C'],
       });
-      onProceedToChapter2();
+      onProceedToChapter3();
     }
   };
 
   // ============================================================================
-  // STEP 1A: YOUR 54 GOLD-STAMPED COUNTRIES (SCRATCH FIRST COUNTRY ON MAP)
+  // CHAPTER I: YOUR 54 GOLD-STAMPED COUNTRIES (SCRATCH FIRST COUNTRY ON MAP)
   // ============================================================================
   if (subStep === 'stamps') {
     return (
@@ -181,7 +181,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
           >
             <div className="inline-flex items-center gap-2 font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432] mb-2">
               <Sparkles className="w-4 h-4 text-[#C5A059]" />
-              <span>CHAPTER I · STEP 1: UNSEAL YOUR 54 GOLD STAMPS</span>
+              <span>CHAPTER I · UNSEAL YOUR 54 GOLD STAMPS</span>
             </div>
             <h2
               className="font-serif-luxury text-2xl sm:text-3xl md:text-4xl font-semibold text-[#231F20] leading-snug mb-3"
@@ -413,10 +413,10 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
               <div className="bg-white border-2 border-[#C5A059] rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
                 <div>
                   <p className="font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432]">
-                    STEP 1 COMPLETE · 54 FLAGS UNSEALED
+                    CHAPTER I COMPLETE · 54 FLAGS UNSEALED
                   </p>
                   <h4 className="font-serif-luxury text-2xl font-semibold text-[#231F20]">
-                    Ready for Step 2: Your 54-Country Reflection Journal?
+                    Ready for Chapter II: Your 54-Country Reflection Journal?
                   </h4>
                   <p className="text-xs text-[#6E6764]">
                     Answer Ganesh’s 10 personal reflection questions about your favorite adventures across all 54 countries.
@@ -428,7 +428,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                   onClick={onProceedToQuiz}
                   className="px-6 py-3.5 rounded-xl gold-shimmer-button text-[#231F20] text-sm font-semibold shadow-sm hover:shadow-md transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer min-h-[48px]"
                 >
-                  <span>Continue to Reflection Journal</span>
+                  <span>Continue to Chapter II: Reflection Journal</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -440,7 +440,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
   }
 
   // ============================================================================
-  // STEP 1B (SEPARATE MENU): YOUR 54-COUNTRY REFLECTION JOURNAL (MANDATORY NOTES)
+  // CHAPTER II: YOUR 54-COUNTRY REFLECTION JOURNAL (MANDATORY NOTES)
   // ============================================================================
   return (
     <div className="space-y-8">
@@ -448,7 +448,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EAE5DC] pb-5 mb-6">
           <div>
             <p className="font-mono-stamp text-xs uppercase tracking-widest text-[#9A7432]">
-              CHAPTER I (PART 2) · GANESH’S 25TH BIRTHDAY INTERVIEW · {answeredCount} OF 10 COMPLETED
+              CHAPTER II · GANESH’S 25TH BIRTHDAY INTERVIEW · {answeredCount} OF 10 COMPLETED
             </p>
             <h2 className="font-serif-luxury text-2xl sm:text-3xl font-semibold text-[#231F20] mt-1">
               Your 54-Country Reflection Journal, Xiqui (You)
@@ -642,7 +642,7 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                 <span>
                   {activeQuestionIdx < REFLECTION_QUESTIONS.length - 1
                     ? 'Save & Next Question'
-                    : 'Continue to Chapter II: Portugal Memories'}
+                    : 'Continue to Chapter III: Where Next?'}
                 </span>
                 <ChevronRight className="w-4 h-4" />
               </button>

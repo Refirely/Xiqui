@@ -469,7 +469,7 @@ export function downloadPassportAnswersPdf(journal: PassportJournalState): void 
   doc.setFont('times', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(35, 31, 32);
-  doc.text('Chapter I: Your 54-Country Reflection Journal Answers for Ganesh', margin, y);
+  doc.text('Chapter II: Your 54-Country Reflection Journal Answers for Ganesh', margin, y);
   y += 7;
 
   REFLECTION_QUESTIONS.forEach((q) => {

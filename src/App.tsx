@@ -22,7 +22,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { PassportCover } from './components/PassportCover';
 import { Tab1StampsAndQuiz } from './components/Tab1StampsAndQuiz';
 import { Tab2WhereNextIndiaGatekeeper } from './components/Tab2WhereNextIndiaGatekeeper';
-import { Tab3PortugalMemories } from './components/Tab3PortugalMemories';
 import { GoldenCatCompanion } from './components/GoldenCatCompanion';
 import {
   downloadPassportAnswersPdf,
@@ -40,7 +39,7 @@ import {
   PartyPopper,
 } from 'lucide-react';
 
-type ActiveStep = 'stamps' | 'quiz' | 'portugal' | 'whereNext';
+type ActiveStep = 'stamps' | 'quiz' | 'whereNext';
 
 export default function App() {
   const [isPassportOpen, setIsPassportOpen] = useState(false);
@@ -180,7 +179,7 @@ export default function App() {
       playCuteCatMeow(1.05);
       setActiveStep('quiz');
       setValidationToast(
-        `🐱 Meow! Before dispatching your passport to Ganesh, please finish your mandatory Personal Note on "${firstMissingQuestion.categoryLabel}" in Step 2 (Reflection Journal)!`
+        `🐱 Meow! Before dispatching your passport to Ganesh, please finish your mandatory Personal Note on "${firstMissingQuestion.categoryLabel}" in Chapter II (Reflection Journal)!`
       );
       setTimeout(() => setValidationToast(null), 6000);
       return;
@@ -274,14 +273,13 @@ export default function App() {
                 <span>Xiqui · XXV Passport</span>
               </button>
 
-              {/* Zone 2: 4 Sequential Steps with Smooth Sliding Indicator (Desktop) */}
-              <nav className="hidden lg:flex items-center gap-5 text-xs xl:text-sm font-medium text-[#6E6764]">
+              {/* Zone 2: 3 Sequential Chapters with Smooth Sliding Indicator (Desktop) */}
+              <nav className="hidden lg:flex items-center gap-6 text-xs xl:text-sm font-medium text-[#6E6764]">
                 {(
                   [
-                    { id: 'stamps', label: '1. Your 54 Stamps' },
-                    { id: 'quiz', label: '2. Reflection Journal' },
-                    { id: 'portugal', label: '3. Chapter II: Portugal' },
-                    { id: 'whereNext', label: '4. Chapter III: Next Stamps' },
+                    { id: 'stamps', label: '1. Chapter I: Your 54 Stamps' },
+                    { id: 'quiz', label: '2. Chapter II: Reflection Journal' },
+                    { id: 'whereNext', label: '3. Chapter III: Where Next?' },
                   ] as const
                 ).map((tab) => {
                   const isActive = activeStep === tab.id;
@@ -348,15 +346,14 @@ export default function App() {
             )}
           </AnimatePresence>
 
-          {/* Mobile & Tablet 4-Step Segmented Switcher */}
+          {/* Mobile & Tablet 3-Chapter Segmented Switcher */}
           <div className="lg:hidden px-4 pt-3.5">
-            <div className="bg-white border border-[#C5A059]/40 p-1 rounded-2xl grid grid-cols-2 sm:grid-cols-4 gap-1 shadow-2xs">
+            <div className="bg-white border border-[#C5A059]/40 p-1 rounded-2xl grid grid-cols-3 gap-1 shadow-2xs">
               {(
                 [
-                  { id: 'stamps', shortLabel: '1. 54 Stamps Map' },
-                  { id: 'quiz', shortLabel: '2. Reflections Quiz' },
-                  { id: 'portugal', shortLabel: '3. Ch. II: Portugal' },
-                  { id: 'whereNext', shortLabel: '4. Ch. III: Where Next' },
+                  { id: 'stamps', shortLabel: '1. Ch. I: 54 Stamps' },
+                  { id: 'quiz', shortLabel: '2. Ch. II: Reflections' },
+                  { id: 'whereNext', shortLabel: '3. Ch. III: Where Next' },
                 ] as const
               ).map((tab) => {
                 const isActive = activeStep === tab.id;
@@ -401,20 +398,6 @@ export default function App() {
                     journal={journal}
                     onUpdateJournal={handleUpdateJournal}
                     onProceedToQuiz={() => handleSelectStep('quiz')}
-                    onProceedToChapter2={() => handleSelectStep('portugal')}
-                  />
-                </motion.div>
-              )}
-
-              {activeStep === 'portugal' && (
-                <motion.div
-                  key="portugal"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.22 }}
-                >
-                  <Tab3PortugalMemories
                     onProceedToChapter3={() => handleSelectStep('whereNext')}
                   />
                 </motion.div>
