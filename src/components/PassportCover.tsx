@@ -6,7 +6,7 @@ import {
   triggerHomeAutoPlayCatSerenadeTwice,
 } from '../lib/catAudioAndPdf';
 import { GoldenCatCompanion } from './GoldenCatCompanion';
-import { ArrowRight, ShieldCheck, BookOpen } from 'lucide-react';
+import { ArrowRight, ShieldCheck, BookOpen, Volume2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface PassportCoverProps {
@@ -15,10 +15,16 @@ interface PassportCoverProps {
 
 export const PassportCover: React.FC<PassportCoverProps> = ({ onOpenPassport }) => {
   const [isUnsealing, setIsUnsealing] = useState(false);
+  const [audioStatus, setAudioStatus] = useState<'idle' | 'playing' | 'waiting_for_tap'>('idle');
 
   // Play the Happy Birthday cat audio automatically twice as soon as the home page loads
   useEffect(() => {
-    const cleanup = triggerHomeAutoPlayCatSerenadeTwice();
+    const cleanup = triggerHomeAutoPlayCatSerenadeTwice((status) => {
+      setAudioStatus(status);
+      if (status === 'playing') {
+        setTimeout(() => setAudioStatus('idle'), 11500);
+      }
+    });
     return () => cleanup();
   }, []);
 
@@ -44,11 +50,33 @@ export const PassportCover: React.FC<PassportCoverProps> = ({ onOpenPassport }) 
 
   return (
     <div className="min-h-[100dvh] linen-texture py-4 sm:py-8 md:py-10 px-3 sm:px-6 lg:px-10 flex flex-col items-center justify-center">
-      {/* Subtle Top Archival Header */}
-      <div className="text-center mb-3 sm:mb-5">
+      {/* Subtle Top Archival Header + Live Browser Audio Status Indicator */}
+      <div className="text-center mb-3 sm:mb-4 flex flex-col items-center gap-2">
         <p className="font-mono-stamp text-[10px] sm:text-xs uppercase tracking-[0.2em] text-[#6E6764]">
           BESPOKE 25TH BIRTHDAY PASSPORT GIFT FROM GANESH · 10 DEC 2026
         </p>
+
+        {audioStatus === 'waiting_for_tap' && (
+          <button
+            type="button"
+            onClick={() => {
+              playHappyBirthdayCatSerenade(2);
+              setAudioStatus('playing');
+              setTimeout(() => setAudioStatus('idle'), 11500);
+            }}
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF3E3] border border-[#C5A059] text-xs font-semibold text-[#5C1624] shadow-xs animate-pulse cursor-pointer"
+          >
+            <Volume2 className="w-3.5 h-3.5 text-[#9A7432]" />
+            <span>🐱 Tap anywhere on your Passport to hear your 2x Birthday Cat Serenade!</span>
+          </button>
+        )}
+
+        {audioStatus === 'playing' && (
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#231F20] border border-[#C5A059] text-[11px] font-medium text-[#E3C98B] shadow-xs">
+            <Volume2 className="w-3.5 h-3.5 text-[#E3C98B] animate-bounce" />
+            <span>🎵 Playing Xiqui’s 2x Happy Birthday Cat Serenade... 🐾</span>
+          </div>
+        )}
       </div>
 
       {/* Realistic Two-Page Open Portuguese Passport Spread:

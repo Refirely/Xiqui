@@ -8,7 +8,10 @@ import {
 
 let sharedAudioCtx: AudioContext | null = null;
 let activeSerenadeNodes: Array<{ stop: () => void }> = [];
+let activeHtmlAudio: HTMLAudioElement | null = null;
 let hasAutoPlayedTwiceSession = false;
+let cachedSerenadeWavUrl1x: string | null = null;
+let cachedSerenadeWavUrl2x: string | null = null;
 
 function getOrCreateAudioContext(): AudioContext | null {
   try {
@@ -34,6 +37,125 @@ function stopActiveSerenade(): void {
     }
   });
   activeSerenadeNodes = [];
+  if (activeHtmlAudio) {
+    try {
+      activeHtmlAudio.pause();
+      activeHtmlAudio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    activeHtmlAudio = null;
+  }
+}
+
+/**
+ * Builds an in-memory 16-bit PCM WAV data URL of the Happy Birthday Cat Meow & Music-Box Serenade.
+ * Using an HTML5 Audio element with a real WAV blob URL gives 100% accurate autoplay Promise detection
+ * on standalone live websites (Chrome, Safari, iOS Safari) and plays through the media audio channel.
+ */
+function buildSerenadeWavDataUrl(repeatCount: number): string {
+  if (repeatCount === 2 && cachedSerenadeWavUrl2x) return cachedSerenadeWavUrl2x;
+  if (repeatCount === 1 && cachedSerenadeWavUrl1x) return cachedSerenadeWavUrl1x;
+
+  const sampleRate = 22050;
+  const baseNotes: Array<{ freq: number; start: number; dur: number }> = [
+    { freq: 392.0, start: 0.0, dur: 0.24 },  // Hap-
+    { freq: 392.0, start: 0.27, dur: 0.22 }, // py
+    { freq: 440.0, start: 0.52, dur: 0.42 }, // Birth-
+    { freq: 392.0, start: 0.98, dur: 0.42 }, // day
+    { freq: 523.25, start: 1.44, dur: 0.44 }, // to
+    { freq: 493.88, start: 1.92, dur: 0.72 }, // Xiqui (Meow!)
+    { freq: 392.0, start: 2.75, dur: 0.24 },  // Hap-
+    { freq: 392.0, start: 3.02, dur: 0.22 }, // py
+    { freq: 440.0, start: 3.27, dur: 0.42 }, // Birth-
+    { freq: 392.0, start: 3.73, dur: 0.42 }, // day
+    { freq: 587.33, start: 4.19, dur: 0.45 }, // to
+    { freq: 523.25, start: 4.68, dur: 0.85 }, // You! (Purr-Meow!)
+  ];
+
+  const loopCycleSeconds = 5.75;
+  const totalDuration = loopCycleSeconds * repeatCount;
+  const numSamples = Math.ceil(sampleRate * totalDuration);
+  const samples = new Float32Array(numSamples);
+
+  for (let loop = 0; loop < repeatCount; loop++) {
+    const loopOffset = loop * loopCycleSeconds;
+    for (const n of baseNotes) {
+      const startSample = Math.floor((loopOffset + n.start) * sampleRate);
+      const durSamples = Math.floor(n.dur * sampleRate);
+      let phaseMeow = 0;
+      let phaseHarmonic = 0;
+      let phaseBell = 0;
+
+      for (let i = 0; i < durSamples; i++) {
+        const idx = startSample + i;
+        if (idx >= numSamples) break;
+        const progress = i / durSamples;
+        const timeSec = i / sampleRate;
+
+        // Cat meow pitch contour: rises rapidly to 1.13x at 32% of the note, then glides warmly to 0.96x
+        let pitchMult = 1.0;
+        if (progress < 0.32) {
+          const p = progress / 0.32;
+          pitchMult = 0.9 + (1.13 - 0.9) * p;
+        } else {
+          const p = (progress - 0.32) / 0.68;
+          pitchMult = 1.13 - (1.13 - 0.96) * p;
+        }
+
+        const instFreq = n.freq * pitchMult;
+        phaseMeow += (2 * Math.PI * instFreq) / sampleRate;
+        phaseHarmonic += (2 * Math.PI * instFreq * 2) / sampleRate;
+        phaseBell += (2 * Math.PI * n.freq * 2) / sampleRate;
+
+        // Envelope with soft attack and warm decay
+        const attack = Math.min(1, timeSec / 0.035);
+        const decay = Math.pow(1 - progress, 1.35);
+        const env = attack * decay;
+
+        // Triangle-like cat vocal wave + 2nd formant harmonic + music-box bell chime
+        const tri = (2 / Math.PI) * Math.asin(Math.sin(phaseMeow));
+        const formant = Math.sin(phaseHarmonic) * 0.45;
+        const bell = Math.sin(phaseBell) * Math.exp(-timeSec * 5.5) * 0.35;
+
+        samples[idx] += (tri * 0.55 + formant + bell) * env * 0.38;
+      }
+    }
+  }
+
+  // Encode 16-bit mono WAV into a Blob URL
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true);  // PCM format
+  view.setUint16(22, 1, true);  // Mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+
+  for (let i = 0; i < numSamples; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+
+  const blob = new Blob([buffer], { type: 'audio/wav' });
+  const url = URL.createObjectURL(blob);
+  if (repeatCount === 2) cachedSerenadeWavUrl2x = url;
+  if (repeatCount === 1) cachedSerenadeWavUrl1x = url;
+  return url;
 }
 
 /**
@@ -52,7 +174,6 @@ export function playCuteCatMeow(pitchMultiplier = 1): void {
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
 
-    // Formant-like meow pitch contour: rises quickly then glides down warmly ("Meee-oww")
     osc.type = 'triangle';
     const baseFreq = 520 * pitchMultiplier;
     osc.frequency.setValueAtTime(baseFreq * 0.82, now);
@@ -80,39 +201,70 @@ export function playCuteCatMeow(pitchMultiplier = 1): void {
   }
 }
 
+let last2xAutoStartTimeMs = 0;
+
 /**
  * Plays the "Happy Birthday to You" melody performed as a charming Cat Meow & Music-Box Chime Serenade!
  * @param repeatCount Number of times to play the melody back-to-back (default 1 for manual click, 2 for initial homepage load)
  */
-export function playHappyBirthdayCatSerenade(repeatCount = 1): boolean {
+export function playHappyBirthdayCatSerenade(repeatCount = 1): Promise<boolean> {
+  // If the 2x auto-serenade just started within the last 900ms (e.g. from the same first tap that clicked a button), let the 2x serenade play out!
+  if (repeatCount === 1 && Date.now() - last2xAutoStartTimeMs < 900) {
+    return Promise.resolve(true);
+  }
+  if (repeatCount === 2) {
+    last2xAutoStartTimeMs = Date.now();
+  }
+
+  stopActiveSerenade();
+
+  try {
+    const wavUrl = buildSerenadeWavDataUrl(repeatCount);
+    const audio = new Audio(wavUrl);
+    audio.volume = 0.9;
+    activeHtmlAudio = audio;
+
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      return playPromise
+        .then(() => true)
+        .catch(() => {
+          if (repeatCount === 2) {
+            last2xAutoStartTimeMs = 0;
+          }
+          // Fallback to Web Audio API if HTMLAudioElement is restricted
+          return playWebAudioFallbackSerenade(repeatCount);
+        });
+    }
+    return Promise.resolve(true);
+  } catch {
+    return Promise.resolve(playWebAudioFallbackSerenade(repeatCount));
+  }
+}
+
+function playWebAudioFallbackSerenade(repeatCount = 1): boolean {
   try {
     const ctx = getOrCreateAudioContext();
     if (!ctx) return false;
-
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
-
-    // Stop any previous serenade so manual clicks never overlap
-    stopActiveSerenade();
+    if (ctx.state !== 'running') return false;
 
     const now = ctx.currentTime + 0.05;
-
-    // Happy Birthday phrase + cute meow flourish (~5.65s per loop):
-    // G4, G4, A4, G4, C5, B4 | G4, G4, A4, G4, D5, C5
     const baseNotes: Array<{ freq: number; start: number; dur: number }> = [
-      { freq: 392.0, start: 0.0, dur: 0.24 },  // Hap-
-      { freq: 392.0, start: 0.27, dur: 0.22 }, // py
-      { freq: 440.0, start: 0.52, dur: 0.42 }, // Birth-
-      { freq: 392.0, start: 0.98, dur: 0.42 }, // day
-      { freq: 523.25, start: 1.44, dur: 0.44 }, // to
-      { freq: 493.88, start: 1.92, dur: 0.72 }, // Xiqui (Meow!)
-      { freq: 392.0, start: 2.75, dur: 0.24 },  // Hap-
-      { freq: 392.0, start: 3.02, dur: 0.22 }, // py
-      { freq: 440.0, start: 3.27, dur: 0.42 }, // Birth-
-      { freq: 392.0, start: 3.73, dur: 0.42 }, // day
-      { freq: 587.33, start: 4.19, dur: 0.45 }, // to
-      { freq: 523.25, start: 4.68, dur: 0.85 }, // You! (Purr-Meow!)
+      { freq: 392.0, start: 0.0, dur: 0.24 },
+      { freq: 392.0, start: 0.27, dur: 0.22 },
+      { freq: 440.0, start: 0.52, dur: 0.42 },
+      { freq: 392.0, start: 0.98, dur: 0.42 },
+      { freq: 523.25, start: 1.44, dur: 0.44 },
+      { freq: 493.88, start: 1.92, dur: 0.72 },
+      { freq: 392.0, start: 2.75, dur: 0.24 },
+      { freq: 392.0, start: 3.02, dur: 0.22 },
+      { freq: 440.0, start: 3.27, dur: 0.42 },
+      { freq: 392.0, start: 3.73, dur: 0.42 },
+      { freq: 587.33, start: 4.19, dur: 0.45 },
+      { freq: 523.25, start: 4.68, dur: 0.85 },
     ];
 
     const loopCycleSeconds = 5.85;
@@ -120,25 +272,8 @@ export function playHappyBirthdayCatSerenade(repeatCount = 1): boolean {
 
     for (let loop = 0; loop < repeatCount; loop++) {
       const loopOffset = loop * loopCycleSeconds;
-
       baseNotes.forEach((n) => {
         const t = now + loopOffset + n.start;
-
-        // 1. Music-box golden bell tone
-        const bellOsc = ctx.createOscillator();
-        const bellGain = ctx.createGain();
-        bellOsc.type = 'sine';
-        bellOsc.frequency.setValueAtTime(n.freq * 2, t);
-        bellGain.gain.setValueAtTime(0.001, t);
-        bellGain.gain.linearRampToValueAtTime(0.11, t + 0.02);
-        bellGain.gain.exponentialRampToValueAtTime(0.001, t + n.dur);
-        bellOsc.connect(bellGain);
-        bellGain.connect(ctx.destination);
-        bellOsc.start(t);
-        bellOsc.stop(t + n.dur + 0.05);
-        newNodes.push(bellOsc);
-
-        // 2. Cute "Meow" vocal formant glide on each note
         const meowOsc = ctx.createOscillator();
         const meowFilter = ctx.createBiquadFilter();
         const meowGain = ctx.createGain();
@@ -169,7 +304,7 @@ export function playHappyBirthdayCatSerenade(repeatCount = 1): boolean {
     }
 
     activeSerenadeNodes = newNodes;
-    return ctx.state === 'running';
+    return true;
   } catch {
     return false;
   }
@@ -177,25 +312,34 @@ export function playHappyBirthdayCatSerenade(repeatCount = 1): boolean {
 
 /**
  * Automatically plays the Happy Birthday Cat Serenade TWICE as soon as the home page loads.
- * If browser autoplay rules suspend the AudioContext until the first touch/tap,
- * it seamlessly triggers the 2x serenade on the very first touch/interaction and then detaches.
+ * Uses real HTML5 WAV audio Promise detection so that if a standalone live browser (e.g. xiqui.world on iPhone/Chrome)
+ * blocks unprompted autoplay until the first touch/click, it keeps listening and triggers the 2x serenade
+ * the very instant the user touches or clicks anywhere on the page!
  */
-export function triggerHomeAutoPlayCatSerenadeTwice(): () => void {
+export function triggerHomeAutoPlayCatSerenadeTwice(
+  onStatusChange?: (status: 'playing' | 'waiting_for_tap') => void
+): () => void {
   if (hasAutoPlayedTwiceSession) {
     return () => {};
   }
 
-  const ctx = getOrCreateAudioContext();
-  if (!ctx) return () => {};
-
   let cleanedUp = false;
+  const interactionEvents = [
+    'click',
+    'touchend',
+    'pointerup',
+    'pointerdown',
+    'touchstart',
+    'keydown',
+  ] as const;
 
   const removeListeners = () => {
     if (cleanedUp) return;
     cleanedUp = true;
-    window.removeEventListener('pointerdown', onFirstInteraction);
-    window.removeEventListener('touchstart', onFirstInteraction);
-    window.removeEventListener('keydown', onFirstInteraction);
+    interactionEvents.forEach((evt) => {
+      window.removeEventListener(evt, onFirstInteraction, true);
+      document.removeEventListener(evt, onFirstInteraction, true);
+    });
   };
 
   const onFirstInteraction = () => {
@@ -203,33 +347,41 @@ export function triggerHomeAutoPlayCatSerenadeTwice(): () => void {
       removeListeners();
       return;
     }
-    hasAutoPlayedTwiceSession = true;
-    removeListeners();
-    playHappyBirthdayCatSerenade(2);
+    playHappyBirthdayCatSerenade(2).then((played) => {
+      if (played) {
+        hasAutoPlayedTwiceSession = true;
+        onStatusChange?.('playing');
+        removeListeners();
+      }
+    });
   };
 
-  // Attempt immediate automatic playback of 2x serenade on page load
-  ctx
-    .resume()
-    .then(() => {
-      if (ctx.state === 'running' && !hasAutoPlayedTwiceSession) {
-        hasAutoPlayedTwiceSession = true;
-        removeListeners();
-        playHappyBirthdayCatSerenade(2);
-      }
-    })
-    .catch(() => {
-      // Wait for first touch/tap on iOS Safari if blocked
-    });
+  // Attach capture-phase listeners immediately so any touch/click anywhere on the live page unlocks 2x playback
+  interactionEvents.forEach((evt) => {
+    window.addEventListener(evt, onFirstInteraction, { capture: true, passive: true });
+    document.addEventListener(evt, onFirstInteraction, { capture: true, passive: true });
+  });
 
-  // Fallback if browser starts in 'suspended' state until first touch
-  if (!hasAutoPlayedTwiceSession) {
-    window.addEventListener('pointerdown', onFirstInteraction, { passive: true });
-    window.addEventListener('touchstart', onFirstInteraction, { passive: true });
-    window.addEventListener('keydown', onFirstInteraction, { passive: true });
-  }
+  // Attempt immediate automatic playback of 2x serenade right when the home page loads
+  playHappyBirthdayCatSerenade(2).then((playedImmediately) => {
+    if (playedImmediately) {
+      hasAutoPlayedTwiceSession = true;
+      onStatusChange?.('playing');
+      removeListeners();
+    } else {
+      onStatusChange?.('waiting_for_tap');
+    }
+  });
 
   return removeListeners;
+}
+
+export function hasCompletedInitial2xSerenade(): boolean {
+  return hasAutoPlayedTwiceSession;
+}
+
+export function markInitial2xSerenadeCompleted(): void {
+  hasAutoPlayedTwiceSession = true;
 }
 
 /**

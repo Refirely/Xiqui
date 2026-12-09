@@ -26,14 +26,15 @@
       window.addEventListener('load', function () {
         setTimeout(function () {
           if (!window.__XIQUI_APP_MOUNTED__) {
+            var v = '20261209_cat2x';
             var css = document.createElement('link');
             css.rel = 'stylesheet';
-            css.href = '/dist/assets/index.css';
+            css.href = '/dist/assets/index.css?v=' + v;
             document.head.appendChild(css);
 
             var script = document.createElement('script');
             script.type = 'module';
-            script.src = '/dist/assets/app.js';
+            script.src = '/dist/assets/app.js?v=' + v;
             document.body.appendChild(script);
           }
         }, 120);
