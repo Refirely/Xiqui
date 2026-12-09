@@ -8,108 +8,163 @@
 
 export interface PortugalMemoryCard {
   id: string;
-  /** Tag reference for easy searching: [PHOTO_1_URL] through [PHOTO_6_URL] */
+  /** Tag reference for easy searching: [PHOTO_1_URL] through [PHOTO_20_URL] */
   placeholderTag: string;
   /** Replace photoUrl below with your own uploaded image path or URL */
   photoUrl: string;
-  locationPin: string;
+  /** General & funny text displayed on the gold foil before scratching */
   scratchHint: string;
-  dateStamp: string;
-  title: string;
-  caption: string;
-  coordinates: string;
+  /** Optional CSS object-position so adjacent collage tiles show varied framing */
+  objectPosition?: string;
 }
 
 /**
  * ============================================================================
- * 1. OUR PORTUGAL MEMORIES (GANESH & XIQUI) — PHOTO & CAPTION CONFIGURATION
+ * 1. OUR PORTUGAL 20-PHOTO PUZZLE COLLAGE (GANESH & XIQUI)
  * ============================================================================
- * Easily drop in your real photos by replacing `photoUrl` for each card below:
- * - Card 1: [PHOTO_1_URL]
- * - Card 2: [PHOTO_2_URL]
- * - Card 3: [PHOTO_3_URL]
- * - Card 4: [PHOTO_4_URL]
- * - Card 5: [PHOTO_5_URL]
- * - Card 6: [PHOTO_6_URL]
+ * Easily drop in your 20 real photos by replacing `photoUrl` for each tile below
+ * ([PHOTO_1_URL] through [PHOTO_20_URL]):
  */
 export const PORTUGAL_MEMORIES: PortugalMemoryCard[] = [
   {
     id: 'memory-1',
     placeholderTag: '[PHOTO_1_URL]',
-    // [PHOTO_1_URL] — Replace with your own photo URL or path in /src/assets/images/
-    photoUrl: '/src/assets/images/portugal_lisbon_miradouro_1796740738537.jpg',
-    locationPin: 'Miradouro de Santa Luzia, Lisboa',
-    scratchHint: 'Scratch to reveal: Lisbon Memory #1',
-    dateStamp: 'LIS • GOLDEN HOUR',
-    title: 'Above the Terracotta Rooftops with You',
-    caption:
-      'Golden light hitting the azulejos while you (Xiqui) effortlessly turned a casual Lisbon sunset with me into an editorial lookbook shoot—and somehow knew half the people at the viewpoint.',
-    coordinates: '38.7116° N, 9.1303° W',
+    photoUrl: '/assets/images/portugal_lisbon_miradouro_1796740738537.jpg',
+    scratchHint: 'Piece #01 · Scratch gently, it’s vintage memories! 😂',
+    objectPosition: 'center center',
   },
   {
     id: 'memory-2',
     placeholderTag: '[PHOTO_2_URL]',
-    // [PHOTO_2_URL] — Replace with your own photo URL or path in /src/assets/images/
-    photoUrl: '/src/assets/images/portugal_sintra_palace_1796740845160.jpg',
-    locationPin: 'Quinta da Regaleira & Sintra Hills',
-    scratchHint: 'Scratch to reveal: Our Sintra Escape',
-    dateStamp: 'SIN • MIST & PALACES',
-    title: 'Fairytale Architecture in Sintra',
-    caption:
-      'Wandering through Romanticist stone arches and misty palace gardens together—the exact kind of historic grandeur that matches your architectural standards, Xiqui.',
-    coordinates: '38.7963° N, 9.3960° W',
+    photoUrl: '/assets/images/portugal_obidos_village_1796829458446.jpg',
+    scratchHint: 'Piece #02 · Scratch faster than a Pastel de Nata disappears 🥧',
+    objectPosition: 'center top',
   },
   {
     id: 'memory-3',
     placeholderTag: '[PHOTO_3_URL]',
-    // [PHOTO_3_URL] — Replace with your own photo URL or path in /src/assets/images/
-    photoUrl: '/src/assets/images/portugal_cascais_coast_1796740727183.jpg',
-    locationPin: 'Cascais & Cabo da Roca Coastline',
-    scratchHint: 'Scratch to reveal: Golden Hour Viewpoint',
-    dateStamp: 'CAS • ATLANTIC BREEZE',
-    title: 'Where the Continent Meets the Ocean',
-    caption:
-      'Salt air, dramatic limestone cliffs, and nonstop laughter along the Cascais coast. Even the Atlantic waves knew they were in your VIP company.',
-    coordinates: '38.6968° N, 9.4207° W',
+    photoUrl: '/assets/images/portugal_vila_real_mateus_1796829455458.jpg',
+    scratchHint: 'Piece #03 · VIP eyes only: Scratch to unseal! ✨',
+    objectPosition: 'center center',
   },
   {
     id: 'memory-4',
     placeholderTag: '[PHOTO_4_URL]',
-    // [PHOTO_4_URL] — Replace with your own photo URL or path in /src/assets/images/
-    photoUrl: '/src/assets/images/portugal_alfama_evening_1796740726014.jpg',
-    locationPin: 'Alfama & Chiado Gallery District',
-    scratchHint: 'Scratch to reveal: Late-Night Lisbon Stroll',
-    dateStamp: 'ALF • EVENING GLOW',
-    title: 'Cobblestones, Galleries & Endless Stories',
-    caption:
-      'Getting happily lost down glowing cobblestone alleys in Alfama with you—stopping to admire every antique jewelry window and hidden gallery along the way.',
-    coordinates: '38.7123° N, 9.1292° W',
+    photoUrl: '/assets/images/portugal_cascais_coast_1796740727183.jpg',
+    scratchHint: 'Piece #04 · Warning: 100% pure Portugal chaos inside 🇵🇹',
+    objectPosition: 'left center',
   },
   {
     id: 'memory-5',
     placeholderTag: '[PHOTO_5_URL]',
-    // [PHOTO_5_URL] — Replace with your own photo URL or path in /src/assets/images/
-    photoUrl: '/src/assets/images/portugal_champagne_terrace_1796740723600.jpg',
-    locationPin: 'Príncipe Real Sunlit Terrace',
-    scratchHint: 'Scratch to reveal: Champagne & Pastéis Toast',
-    dateStamp: 'LIS • VIP TOAST',
-    title: 'Filigrana Gold & Warm Pastéis de Nata',
-    caption:
-      'Chilled coupes on a sunny Lisbon terrace, plotting the next ten countries on our list while celebrating the best friendship—from Lisbon to Shanghai and soon India.',
-    coordinates: '38.7161° N, 9.1486° W',
+    photoUrl: '/assets/images/portugal_alfama_evening_1796740726014.jpg',
+    scratchHint: 'Piece #05 · Scratch here (no manicure damage guaranteed) 💅',
+    objectPosition: 'center center',
   },
   {
     id: 'memory-6',
     placeholderTag: '[PHOTO_6_URL]',
-    // [PHOTO_6_URL] — Replace with your own photo URL or path in /src/assets/images/
-    photoUrl: '/src/assets/images/portugal_arrabida_beach_1796740735541.jpg',
-    locationPin: 'Serra da Arrábida & Comporta Coast',
-    scratchHint: 'Scratch to reveal: Secret Emerald Cove',
-    dateStamp: 'ARR • QUIET LUXURY',
-    title: 'Pure Quiet Luxury by the Water',
-    caption:
-      'Crystal-clear turquoise water framed by pine hills—proof that no matter how many 54-country stamps fill your passport, Xiqui, our Portugal memories remain undefeated. — Ganesh',
-    coordinates: '38.4810° N, 8.9794° W',
+    photoUrl: '/assets/images/portugal_champagne_terrace_1796740723600.jpg',
+    scratchHint: 'Piece #06 · Rub this gold foil for instant nostalgia 🥂',
+    objectPosition: 'center center',
+  },
+  {
+    id: 'memory-7',
+    placeholderTag: '[PHOTO_7_URL]',
+    photoUrl: '/assets/images/portugal_arrabida_beach_1796740735541.jpg',
+    scratchHint: 'Piece #07 · Keep scratching, you’re doing great Xiqui! 🐱',
+    objectPosition: 'right center',
+  },
+  {
+    id: 'memory-8',
+    placeholderTag: '[PHOTO_8_URL]',
+    photoUrl: '/assets/images/portugal_obidos_village_1796829458446.jpg',
+    scratchHint: 'Piece #08 · Certified Best-Friend Archive: Scratch now 📸',
+    objectPosition: 'right bottom',
+  },
+  {
+    id: 'memory-9',
+    placeholderTag: '[PHOTO_9_URL]',
+    photoUrl: '/assets/images/portugal_vila_real_mateus_1796829455458.jpg',
+    scratchHint: 'Piece #09 · Better than a duty-free shopping spree 🛍️',
+    objectPosition: 'left top',
+  },
+  {
+    id: 'memory-10',
+    placeholderTag: '[PHOTO_10_URL]',
+    photoUrl: '/assets/images/portugal_lisbon_miradouro_1796740738537.jpg',
+    scratchHint: 'Piece #10 · Halfway there! Don’t stop scratching now 🔥',
+    objectPosition: 'left bottom',
+  },
+  {
+    id: 'memory-11',
+    placeholderTag: '[PHOTO_11_URL]',
+    photoUrl: '/assets/images/portugal_cascais_coast_1796740727183.jpg',
+    scratchHint: 'Piece #11 · Scratch to unlock another iconic moment 🌟',
+    objectPosition: 'right top',
+  },
+  {
+    id: 'memory-12',
+    placeholderTag: '[PHOTO_12_URL]',
+    photoUrl: '/assets/images/portugal_alfama_evening_1796740726014.jpg',
+    scratchHint: 'Piece #12 · Spoiler alert: We look iconic here 😎',
+    objectPosition: 'left top',
+  },
+  {
+    id: 'memory-13',
+    placeholderTag: '[PHOTO_13_URL]',
+    photoUrl: '/assets/images/portugal_champagne_terrace_1796740723600.jpg',
+    scratchHint: 'Piece #13 · Lucky #13! Rub the gold foil to reveal 🍀',
+    objectPosition: 'right bottom',
+  },
+  {
+    id: 'memory-14',
+    placeholderTag: '[PHOTO_14_URL]',
+    photoUrl: '/assets/images/portugal_obidos_village_1796829458446.jpg',
+    scratchHint: 'Piece #14 · Powered by Ginjinha & good vibes 🍒',
+    objectPosition: 'left center',
+  },
+  {
+    id: 'memory-15',
+    placeholderTag: '[PHOTO_15_URL]',
+    photoUrl: '/assets/images/portugal_vila_real_mateus_1796829455458.jpg',
+    scratchHint: 'Piece #15 · Scratch like you’re hunting for fine jewelry 💎',
+    objectPosition: 'right center',
+  },
+  {
+    id: 'memory-16',
+    placeholderTag: '[PHOTO_16_URL]',
+    photoUrl: '/assets/images/portugal_arrabida_beach_1796740735541.jpg',
+    scratchHint: 'Piece #16 · Zero economy middle seats allowed here ✈️',
+    objectPosition: 'left top',
+  },
+  {
+    id: 'memory-17',
+    placeholderTag: '[PHOTO_17_URL]',
+    photoUrl: '/assets/images/portugal_lisbon_miradouro_1796740738537.jpg',
+    scratchHint: 'Piece #17 · Approved by Xiqui’s Birthday Kitten 🐾',
+    objectPosition: 'right top',
+  },
+  {
+    id: 'memory-18',
+    placeholderTag: '[PHOTO_18_URL]',
+    photoUrl: '/assets/images/portugal_cascais_coast_1796740727183.jpg',
+    scratchHint: 'Piece #18 · Almost done! Scratch this masterpiece 🎨',
+    objectPosition: 'center bottom',
+  },
+  {
+    id: 'memory-19',
+    placeholderTag: '[PHOTO_19_URL]',
+    photoUrl: '/assets/images/portugal_alfama_evening_1796740726014.jpg',
+    scratchHint: 'Piece #19 · One more before the final puzzle piece! 🥳',
+    objectPosition: 'right bottom',
+  },
+  {
+    id: 'memory-20',
+    placeholderTag: '[PHOTO_20_URL]',
+    photoUrl: '/assets/images/portugal_champagne_terrace_1796740723600.jpg',
+    scratchHint: 'Piece #20 · Final boss tile! Scratch to complete! 👑',
+    objectPosition: 'left top',
   },
 ];
 
@@ -138,7 +193,7 @@ export const PASSPORT_BIO = {
   tab1BannerQuote:
     '25 years old and you are already 54 flags deep, Xiqui—most people collect fridge magnets, you collect entire continents, gallery openings, and international contacts. — Ganesh',
   portugalFriendshipNote:
-    'Xiqui, even while you’re conquering Shanghai and the rest of the globe, Portugal isn’t just Flag #01 on your map—from sun-drenched miradouros in Lisbon to windy cliffs in Cascais and hidden palace gardens in Sintra, it’s the home base of my absolute favorite memories with you. — Ganesh',
+    'Xiqui, even while you’re conquering Shanghai and the rest of the globe, Portugal isn’t just Flag #01 on your map—from sun-drenched miradouros in Lisbon and medieval castle walls in Óbidos to historic estates in Vila Real, windy cliffs in Cascais, and turquoise coves in Arrábida, it’s the home base of my absolute favorite memories with you. — Ganesh',
 };
 
 /**
