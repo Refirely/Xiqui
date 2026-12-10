@@ -11,6 +11,7 @@ import { PassportJournalState, BLUEPRINT_LIMITS } from '../lib/firebase';
 import { playCuteCatMeow } from '../lib/catAudioAndPdf';
 import { WorldMapVector } from './WorldMapVector';
 import { GoldenCatCompanion } from './GoldenCatCompanion';
+import { CountryFlag } from './CountryFlag';
 import {
   ShieldAlert,
   Sparkles,
@@ -235,8 +236,9 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
                   <Sparkles className="w-4 h-4 text-[#C5A059]" />
                   <span>STAMP #55 UNLOCKED · OFFICIAL VIP CLEARANCE FROM GANESH</span>
                 </div>
-                <h3 className="font-serif-luxury text-3xl sm:text-4xl font-semibold text-[#231F20]">
-                  {INDIA_VIP_CARD.flag} {INDIA_VIP_CARD.headline}
+                <h3 className="font-serif-luxury text-3xl sm:text-4xl font-semibold text-[#231F20] flex items-center gap-3">
+                  <CountryFlag flag={INDIA_VIP_CARD.flag} name="India" size="xl" />
+                  <span>{INDIA_VIP_CARD.headline}</span>
                 </h3>
                 <p className="text-sm text-[#6E6764] mt-1">{INDIA_VIP_CARD.subtitle}</p>
               </div>
@@ -322,7 +324,7 @@ export const Tab2WhereNextIndiaGatekeeper: React.FC<Tab2WhereNextProps> = ({
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2.5">
-                      <span className="text-2xl">{dest.flag}</span>
+                      <CountryFlag flag={dest.flag} name={dest.name} size="lg" />
                       <div>
                         <h4
                           className={`font-serif-luxury text-xl font-semibold ${

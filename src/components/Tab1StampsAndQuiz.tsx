@@ -10,6 +10,7 @@ import { PassportJournalState, BLUEPRINT_LIMITS } from '../lib/firebase';
 import { playCuteCatMeow } from '../lib/catAudioAndPdf';
 import { WorldMapVector } from './WorldMapVector';
 import { GoldenCatCompanion } from './GoldenCatCompanion';
+import { CountryFlag } from './CountryFlag';
 import {
   Gem,
   Landmark,
@@ -275,9 +276,11 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
             >
               <div className="flex items-center justify-between border-b border-[#EAE5DC] pb-4 mb-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-4xl" role="img" aria-label={selectedCountry.name}>
-                    {selectedCountry.flag}
-                  </span>
+                  <CountryFlag
+                    flag={selectedCountry.flag}
+                    name={selectedCountry.name}
+                    size="xl"
+                  />
                   <div>
                     <p className="font-mono-stamp text-[11px] uppercase tracking-widest text-[#9A7432]">
                       STAMP {selectedCountry.stampCode}
@@ -408,7 +411,11 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                             : 'bg-[#FAF8F5]/70 border-[#EAE5DC] hover:border-[#C5A059]/60 hover:bg-white'
                         }`}
                       >
-                        <span className="text-xl shrink-0">{country.flag}</span>
+                        <CountryFlag
+                          flag={country.flag}
+                          name={country.name}
+                          size="md"
+                        />
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-semibold text-[#231F20] truncate">
                             {country.name}
@@ -575,7 +582,17 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
 
                 {journal[currentQuestion.countryKey] && (
                   <div className="mb-3 inline-flex items-center gap-2 bg-[#FAF3E3] border border-[#C5A059] px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[#231F20]">
-                    <span>Your Stamped Choice: {journal[currentQuestion.countryKey]}</span>
+                    <span>Your Stamped Choice:</span>
+                    <CountryFlag
+                      flag={journal[currentQuestion.countryKey].split(' ')[0] || ''}
+                      size="sm"
+                    />
+                    <span>
+                      {journal[currentQuestion.countryKey]
+                        .split(' ')
+                        .slice(1)
+                        .join(' ') || journal[currentQuestion.countryKey]}
+                    </span>
                   </div>
                 )}
 
@@ -600,7 +617,11 @@ export const Tab1StampsAndQuiz: React.FC<Tab1StampsAndQuizProps> = ({
                             : 'bg-[#FAF8F5] text-[#231F20] hover:bg-[#FAF3E3] border border-transparent hover:border-[#C5A059]/40'
                         }`}
                       >
-                        <span className="text-base shrink-0">{country.flag}</span>
+                        <CountryFlag
+                          flag={country.flag}
+                          name={country.name}
+                          size="sm"
+                        />
                         <span className="truncate">{country.name}</span>
                       </button>
                     );

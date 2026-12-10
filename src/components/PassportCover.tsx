@@ -6,6 +6,7 @@ import {
   triggerHomeAutoPlayCatSerenadeTwice,
 } from '../lib/catAudioAndPdf';
 import { GoldenCatCompanion } from './GoldenCatCompanion';
+import { CountryFlag } from './CountryFlag';
 import { ArrowRight, ShieldCheck, BookOpen, Volume2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -362,16 +363,18 @@ export const PassportCover: React.FC<PassportCoverProps> = ({ onOpenPassport }) 
                       <p className="font-mono-stamp text-[8px] sm:text-[9px] uppercase tracking-widest text-[#6E6764]">
                         3. NACIONALIDADE
                       </p>
-                      <p className="text-[11px] sm:text-xs font-semibold text-[#231F20] mt-0.5">
-                        PORTUGUESA 🇵🇹
+                      <p className="text-[11px] sm:text-xs font-semibold text-[#231F20] mt-0.5 inline-flex items-center gap-1.5">
+                        <span>PORTUGUESA</span>
+                        <CountryFlag flag="🇵🇹" name="Portugal" size="xs" />
                       </p>
                     </div>
                     <div>
                       <p className="font-mono-stamp text-[8px] sm:text-[9px] uppercase tracking-widest text-[#6E6764]">
                         4. RESIDÊNCIA ATUAL
                       </p>
-                      <p className="text-[11px] sm:text-xs font-semibold text-[#231F20] mt-0.5">
-                        {PASSPORT_BIO.currentResidence}
+                      <p className="text-[11px] sm:text-xs font-semibold text-[#231F20] mt-0.5 inline-flex items-center gap-1.5">
+                        <span>Shanghai, China</span>
+                        <CountryFlag flag="🇨🇳" name="China" size="xs" />
                       </p>
                     </div>
                   </div>
@@ -412,8 +415,12 @@ export const PassportCover: React.FC<PassportCoverProps> = ({ onOpenPassport }) 
                   <p className="font-mono-stamp text-[9px] sm:text-[10px] uppercase tracking-widest text-[#5C1624] font-bold">
                     ✨ GANESH’S 25TH BIRTHDAY WISHES FOR YOU, XIQUI
                   </p>
-                  <span className="font-mono-stamp text-[9px] text-[#9A7432]">
-                    LISBON 🇵🇹 → SHANGHAI 🇨🇳 → WORLD
+                  <span className="font-mono-stamp text-[9px] text-[#9A7432] inline-flex items-center gap-1">
+                    <span>LISBON</span>
+                    <CountryFlag flag="🇵🇹" name="Portugal" size="xs" />
+                    <span>→ SHANGHAI</span>
+                    <CountryFlag flag="🇨🇳" name="China" size="xs" />
+                    <span>→ WORLD</span>
                   </span>
                 </div>
                 <p className="font-serif-luxury italic text-[15px] sm:text-base lg:text-[17px] text-[#231F20] leading-relaxed">

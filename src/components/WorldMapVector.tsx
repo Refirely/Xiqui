@@ -19,6 +19,7 @@ import {
   Move,
   MapPin,
 } from 'lucide-react';
+import { PassportImmigrationStamp } from './PassportImmigrationStamp';
 
 interface WorldMapVectorProps {
   mode: 'visited54' | 'whereNext';
@@ -202,6 +203,11 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
     });
     return map;
   }, []);
+
+  const activeVisitedCountry = useMemo(() => {
+    if (!selectedVisitedCode) return VISITED_COUNTRIES[0];
+    return VISITED_COUNTRIES.find((c) => c.code === selectedVisitedCode) || VISITED_COUNTRIES[0];
+  }, [selectedVisitedCode]);
 
   const unexploredByIsoNumeric = useMemo(() => {
     const map = new Map<string, UnexploredDestination>();
@@ -701,28 +707,39 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
                     fill="transparent"
                   />
                   {isSelected && (
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={currentView.pinRadius * 2.1 * pinScale}
-                      fill="none"
-                      stroke="#231F20"
-                      strokeWidth={currentView.strokeWidth * 1.4 * pinScale}
-                    />
+                    <>
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={currentView.pinRadius * 3.1 * pinScale}
+                        fill="rgba(110, 26, 43, 0.14)"
+                        stroke="#6E1A2B"
+                        strokeDasharray="1.8 1.4"
+                        strokeWidth={currentView.strokeWidth * 1.3 * pinScale}
+                      />
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={currentView.pinRadius * 2.1 * pinScale}
+                        fill="none"
+                        stroke="#231F20"
+                        strokeWidth={currentView.strokeWidth * 1.4 * pinScale}
+                      />
+                    </>
                   )}
                   <circle
                     cx={cx}
                     cy={cy}
                     r={
                       (isSelected
-                        ? currentView.pinRadius * 1.3
+                        ? currentView.pinRadius * 1.35
                         : currentView.pinRadius * 0.85) * pinScale
                     }
                     fill={
                       !hasScratchedFirstCountry && country.code !== 'PRT'
                         ? '#8C7A5B'
                         : isSelected
-                        ? '#231F20'
+                        ? '#6E1A2B'
                         : '#B58D3D'
                     }
                     stroke="#FAF8F5"
@@ -793,6 +810,13 @@ export const WorldMapVector: React.FC<WorldMapVectorProps> = ({
               );
             })}
         </svg>
+
+        {/* Realistic Hand-Stamped Passport Immigration Seal on the Map for the Active Country (Revealed after first scratch) */}
+        {mode === 'visited54' && hasScratchedFirstCountry && activeVisitedCountry && (
+          <div className="absolute top-2.5 left-2.5 sm:top-3.5 sm:left-3.5 z-10 pointer-events-none">
+            <PassportImmigrationStamp country={activeVisitedCountry} />
+          </div>
+        )}
 
         {/* On-Screen Directional Pan D-Pad + Drag Hint (Shown when zoomed in or in regional view) */}
         {(zoomScale > 1 || preset !== 'world') && (
